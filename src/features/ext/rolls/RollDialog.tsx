@@ -23,6 +23,8 @@ export interface RollRequest {
   luckLeft?: number | null
   /** Short note under the title, e.g. "A failed roll ticks the skill's box." */
   hint?: string
+  /** Starting values, e.g. from a chat shortcut ("DV 15 Handgun check"). */
+  initial?: { modifier?: number; dv?: number | null }
   /** Rolls; resolves to a one-line summary for the toast. */
   roll: (choice: RollChoice) => Promise<string>
 }
@@ -38,8 +40,8 @@ export function RollDialog({ request, isGM, onClose }: { request: RollRequest; i
   const { addToast } = useToast()
   const panelRef = useRef<HTMLDivElement>(null)
   const ids = useId()
-  const [modifier, setModifier] = useState('0')
-  const [dv, setDv] = useState('')
+  const [modifier, setModifier] = useState(String(request.initial?.modifier ?? 0))
+  const [dv, setDv] = useState(request.initial?.dv != null ? String(request.initial.dv) : '')
   const [luck, setLuck] = useState('0')
   const [secret, setSecret] = useState(false)
   const [busy, setBusy] = useState(false)

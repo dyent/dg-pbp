@@ -3,7 +3,7 @@ import { SignedImg } from '../../components/SignedImg';
 import { ImageViewerModal } from '../../components/ImageViewerModal';
 import { useState, useRef, useEffect, useMemo, useCallback, memo } from 'react'
 import { Markdown } from '../../components/Markdown'
-import { linkifyDice, parseDiceNotation, withDiceModifier } from '../dice/parser'
+import { parseDiceNotation, withDiceModifier } from '../dice/parser'
 import { getSystemAttributes, clampModifier, getModifierLimits } from '../../game-systems'
 import { BottomSheet } from '../../components/BottomSheet'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -20,6 +20,8 @@ import { MAX_MESSAGE_LENGTH } from '../../constants'
 import { scrubSpoilers } from '../../lib/spoilerScrub'
 import { usePostAuthor } from '../ext/authorship/authorshipContext' // FORK-EXT: character post authorship
 import { NpcTagChip, isNpcTagHref } from '../ext/npcTags/NpcTags' // FORK-EXT: inline NPC tags
+import { isShortcutHref, linkifyForCampaign } from '../ext/rolls/shortcuts' // FORK-EXT: chat roll shortcuts
+import { ShortcutChip } from '../ext/rolls/ShortcutChip' // FORK-EXT: chat roll shortcuts
 
 type Message = ChatMessage
 
@@ -109,6 +111,7 @@ function formatTimestamp(createdAt: string): string {
 function urlTransform(url: string): string {
   if (url.startsWith('dice:') || url.startsWith('check:') || url.startsWith('user:')) return url
   if (isNpcTagHref(url)) return url // FORK-EXT: inline NPC tags
+  if (isShortcutHref(url)) return url // FORK-EXT: chat roll shortcuts
   // Basic sanitization for other URLs, matching react-markdown defaults roughly
   const protocols = ['http', 'https', 'mailto', 'tel']
   try {
@@ -493,6 +496,8 @@ export const MessageItem = memo(function MessageItem({ message, currentUserId, i
           </button>
         )
       }
+      // FORK-EXT: chat roll shortcuts ("Firearms roll", "DV 15 Handgun check")
+      if (href && isShortcutHref(href)) return <ShortcutChip href={href}>{children}</ShortcutChip>
       // FORK-EXT: inline NPC tags (name chips)
       if (href && isNpcTagHref(href)) return <NpcTagChip href={href}>{children}</NpcTagChip>
       if (href?.startsWith('user:')) {
@@ -850,7 +855,7 @@ img: ({ node: _node, src, alt, ...props }: React.ComponentProps<'img'> & { node?
               </div>
             </div>
           ) : (
-            <Markdown breaks spoilers components={renderers} urlTransform={urlTransform}>{linkifyDice(message.content, systemAttributes)}</Markdown>
+            <Markdown breaks spoilers components={renderers} urlTransform={urlTransform}>{/* FORK-EXT: chat roll shortcuts */ linkifyForCampaign(message.content, gameSystem, systemAttributes)}</Markdown>
           )}
           {error && <div className="text-red-500 dark:text-red-400 text-xs mt-1">{error}</div>}
           {errorOverlay}
@@ -1047,7 +1052,7 @@ img: ({ node: _node, src, alt, ...props }: React.ComponentProps<'img'> & { node?
               </div>
             </div>
           ) : (
-            <Markdown breaks spoilers components={renderers} urlTransform={urlTransform}>{linkifyDice(message.content, systemAttributes)}</Markdown>
+            <Markdown breaks spoilers components={renderers} urlTransform={urlTransform}>{/* FORK-EXT: chat roll shortcuts */ linkifyForCampaign(message.content, gameSystem, systemAttributes)}</Markdown>
           )}
           {error && <div className="text-red-500 dark:text-red-400 text-xs mt-1">{error}</div>}
           {errorOverlay}

@@ -79,9 +79,25 @@ Whoever can edit the sheet (the GM, or the PC's player while the PC is in play) 
 The result is posted in the room open in the chat. The GM can tick **Secret roll**: only the GM
 sees it, and it isn't added to the roll history. NPC stat blocks roll statistics and Death Saves.
 
+## Roll shortcuts in the chat
+
+In a Cyberpunk RED campaign, writing a skill or statistic followed by **check** in a message turns
+it into a button (DECISIONS.md #56). Whoever clicks it rolls with **their own** character, the one
+they are posting as right now, and can still change the options before rolling.
+
+| Write | Rolls |
+|---|---|
+| `Handgun check` | Handgun (REF + level) |
+| `DV 15 Handgun check` | with DV 15 already filled in |
+| `Language (Spanish) check` | a skill with a specialisation |
+| `REF check`, `COOL check` | a statistic on its own |
+| `Death Save` | a Death Save |
+
+Capitals don't matter. Text in `code` stays plain. Dice like `3d6` still work; upstream's d20
+"DEX Check" buttons are replaced by these in Cyberpunk RED campaigns.
+
 ## Known limits
 
-- No chat shortcuts for sheet rolls yet (step 4).
 - Role Ability details (e.g. a Netrunner's programs) go in *Role notes* as free text.
 
 ## Files

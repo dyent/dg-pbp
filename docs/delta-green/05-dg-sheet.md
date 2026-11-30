@@ -86,6 +86,23 @@ matching digits that fail).
 - A **secret roll** is only visible to the GM and isn't added to the roll history.
 - NPC stat blocks roll their statistics (×5), SAN and Luck; their skills are free text.
 
+## Roll shortcuts in the chat
+
+In a Delta Green campaign, writing a skill or statistic followed by **roll** in a message turns it
+into a button (DECISIONS.md #56). Whoever clicks it rolls with **their own** character: the one they
+are posting as right now. Handy for the GM: "Everyone make a **Search roll**."
+
+| Write | Rolls |
+|---|---|
+| `Firearms roll` | Firearms |
+| `Firearms roll +20`, `Stealth roll at -40%` | with that modifier already chosen (±20 or ±40) |
+| `Foreign Language (Russian) roll` | a skill with a specialisation |
+| `DEX roll`, `SAN roll`, `Luck roll` | DEX ×5, current SAN, Luck 50% |
+
+Capitals don't matter. Text in `code` stays plain. Dice like `2d6` still work; upstream's d20
+"DEX Check" buttons are switched off in Delta Green campaigns. If the clicker's character doesn't
+have that skill, or they aren't playing a character, a message says so.
+
 ## Known limits
 
 - If the GM and a player edit the same sheet at the same moment, the last save wins (each save is
