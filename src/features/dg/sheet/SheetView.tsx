@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { BADGE, SECTION_TITLE } from '../../ext/characters/ui'
+import { RollButton } from '../../ext/rolls/RollDialog'
 import { PoolAdjuster } from './PoolAdjuster'
+import type { DgRollTarget } from './rollApi'
 import type { PoolKey, SheetCalc } from './sheetApi'
 import {
   STAT_KEYS,
@@ -39,7 +41,10 @@ function Pair({ label, value }: { label: string; value: ReactNode }) {
   )
 }
 
-export function StatsTable({ sheet, showFeatures = true }: { sheet: AgentSheet | NpcBlock; showFeatures?: boolean }) {
+/** Opens the roll window for a value on the sheet (when the viewer may roll). */
+export type RollRequestFn = (target: DgRollTarget) => void
+
+export function StatsTable({ sheet, showFeatures = true, onRoll }: { sheet: AgentSheet | NpcBlock; showFeatures?: boolean; onRoll?: RollRequestFn }) {
   return (
     <table className="w-full text-sm">
       <thead>
@@ -54,7 +59,14 @@ export function StatsTable({ sheet, showFeatures = true }: { sheet: AgentSheet |
         {STAT_KEYS.map(k => (
           <tr key={k} className="border-t border-surface-100 dark:border-surface-700">
             <th scope="row" className="py-1 text-left font-normal text-surface-700 dark:text-surface-300">
-              {STAT_LABELS[k]} <span className="text-xs text-surface-500">({k.toUpperCase()})</span>
+              <span className="inline-flex items-center gap-1">
+                {onRoll && sheet.stats[k].score !== null && (
+                  <RollButton label={`${k.toUpperCase()} ×5`} onClick={() => onRoll({ kind: 'stat', key: k, label: `${k.toUpperCase()} ×5`, base: (sheet.stats[k].score ?? 0) * 5 })} />
+                )}
+                <span>
+                  {STAT_LABELS[k]} <span className="text-xs text-surface-500">({k.toUpperCase()})</span>
+                </span>
+              </span>
             </th>
             <td className="text-right font-medium text-surface-900 dark:text-surface-100">{show(sheet.stats[k].score)}</td>
             <td className="text-right text-surface-700 dark:text-surface-300">{show(times5(sheet.stats[k].score))}</td>
@@ -117,7 +129,7 @@ function PoolLine({
   )
 }
 
-export function DerivedBlock({ sheet, calc, onPoolChange }: { sheet: AgentSheet | NpcBlock; calc: SheetCalc; onPoolChange?: PoolChange }) {
+export function DerivedBlock({ sheet, calc, onPoolChange, onRoll }: { sheet: AgentSheet | NpcBlock; calc: SheetCalc; onPoolChange?: PoolChange; onRoll?: RollRequestFn }) {
   const san = sheet.san.current
   const bp = sheet.format === 'agent' ? (sheet.breakingPoint ?? calc.breakingPointStart) : null
   return (
@@ -128,6 +140,7 @@ export function DerivedBlock({ sheet, calc, onPoolChange }: { sheet: AgentSheet 
         label="Sanity (SAN)"
         value={
           <>
+            {onRoll && san !== null && <RollButton label="SAN" className="mr-1 align-middle" onClick={() => onRoll({ kind: 'san', key: null, label: 'SAN', base: san })} />}
             <Current name="SAN" pool="san" value={san} startFrom={calc.sanStart} onPoolChange={onPoolChange} /> / {show(calc.sanMax)}
             {san !== null && calc.sanMax !== null && san > calc.sanMax && (
               <span className={`${BADGE} ml-1 bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200`}>above maximum</span>
@@ -135,6 +148,9 @@ export function DerivedBlock({ sheet, calc, onPoolChange }: { sheet: AgentSheet 
           </>
         }
       />
+      {onRoll && (
+        <Pair label="Luck" value={<><RollButton label="Luck" className="mr-1 align-middle" onClick={() => onRoll({ kind: 'luck', key: null, label: 'Luck', base: 50 })} />50%</>} />
+      )}
       {sheet.format === 'agent' && (
         <Pair
           label="Breaking Point"
@@ -188,11 +204,13 @@ export function SheetView({
   calc,
   onPoolChange,
   onTick,
+  onRoll,
 }: {
   sheet: AgentSheet
   calc: SheetCalc
   onPoolChange?: PoolChange
   onTick?: TickChange
+  onRoll?: RollRequestFn
 }) {
   const p = sheet.personal
   const tick = onTick
@@ -216,11 +234,11 @@ export function SheetView({
       </Section>
 
       <Section title="Statistics">
-        <StatsTable sheet={sheet} />
+        <StatsTable sheet={sheet} onRoll={onRoll} />
       </Section>
 
       <Section title="Derived attributes">
-        <DerivedBlock sheet={sheet} calc={calc} onPoolChange={onPoolChange} />
+        <DerivedBlock sheet={sheet} calc={calc} onPoolChange={onPoolChange} onRoll={onRoll} />
       </Section>
 
       <Section title="Physical description">
@@ -268,6 +286,10 @@ export function SheetView({
                 key={id}
                 className={`flex justify-between gap-2 text-sm ${value === 0 ? 'text-surface-400 dark:text-surface-500' : 'text-surface-900 dark:text-surface-100'}`}
               >
+                <span className="flex min-w-0 items-center gap-0.5">
+                {onRoll && skill.value !== null && (
+                  <RollButton label={`${skillLabel(skill)} ${value}%`} onClick={() => onRoll({ kind: 'skill', key: id, label: skillLabel(skill), base: value })} />
+                )}
                 {tick ? (
                   <label className="flex items-center gap-1.5">
                     <input
@@ -286,6 +308,7 @@ export function SheetView({
                     {skillLabel(skill)}
                   </span>
                 )}
+                </span>
                 <span className="font-medium">{value}%</span>
               </li>
             )
@@ -369,14 +392,14 @@ export function SheetView({
   )
 }
 
-export function NpcBlockView({ block, calc, onPoolChange }: { block: NpcBlock; calc: SheetCalc; onPoolChange?: PoolChange }) {
+export function NpcBlockView({ block, calc, onPoolChange, onRoll }: { block: NpcBlock; calc: SheetCalc; onPoolChange?: PoolChange; onRoll?: RollRequestFn }) {
   return (
     <div className="grid gap-3 lg:grid-cols-2" data-testid="npc-block">
       <Section title="Statistics">
-        <StatsTable sheet={block} showFeatures={false} />
+        <StatsTable sheet={block} showFeatures={false} onRoll={onRoll} />
       </Section>
       <Section title="Derived attributes">
-        <DerivedBlock sheet={block} calc={calc} onPoolChange={onPoolChange} />
+        <DerivedBlock sheet={block} calc={calc} onPoolChange={onPoolChange} onRoll={onRoll} />
       </Section>
       <Section title="Armour">
         <TextBlock value={block.armor} />

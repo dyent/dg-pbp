@@ -3,6 +3,8 @@
 import type { ReactNode } from 'react'
 import { BADGE } from '../../ext/characters/ui'
 import { PoolAdjuster } from '../../dg/sheet/PoolAdjuster'
+import { RollButton } from '../../ext/rolls/RollDialog'
+import type { CprRollTarget } from './rollApi'
 import { Section } from '../../dg/sheet/SheetView'
 import type { CprCalc, QuickKey } from './cprApi'
 import {
@@ -24,6 +26,9 @@ import {
   type CprSheet,
   type WoundState,
 } from './cprModel'
+
+/** Opens the roll window for something on the sheet (when the viewer may roll). */
+export type CprRollFn = (target: CprRollTarget) => void
 
 /** Quick change of a current value from view mode. */
 export type QuickChange = (key: QuickKey, value: number | null) => void
@@ -62,17 +67,21 @@ const WOUND_STYLES: Record<WoundState, string> = {
   mortally: 'bg-red-600 text-white dark:bg-red-700',
 }
 
-function StatsGrid({ stats, luck, emp, onQuick }: {
+function StatsGrid({ stats, luck, emp, onQuick, onRoll }: {
   stats: Record<(typeof STAT_KEYS)[number], number | null>
   luck?: number | null
   emp?: number | null
   onQuick?: QuickChange
+  onRoll?: CprRollFn
 }) {
   return (
     <dl className="grid grid-cols-5 gap-2">
       {STAT_KEYS.map(k => (
         <div key={k} className="rounded border border-surface-200 px-1 py-1.5 text-center dark:border-surface-700" title={STAT_LABELS[k]}>
-          <dt className="text-xs font-semibold text-surface-500 dark:text-surface-400">{statAbbr(k)}</dt>
+          <dt className="flex items-center justify-center gap-0.5 text-xs font-semibold text-surface-500 dark:text-surface-400">
+            {statAbbr(k)}
+            {onRoll && stats[k] !== null && <RollButton label={statAbbr(k)} className="!h-5 !w-5" onClick={() => onRoll({ kind: 'stat', stat: k, label: statAbbr(k) })} />}
+          </dt>
           <dd className="text-lg font-bold text-surface-900 dark:text-surface-100">
             {k === 'emp' && emp !== undefined && emp !== null && stats.emp !== null && emp !== stats.emp ? (
               <span title="Current EMP after Humanity loss">
@@ -96,7 +105,7 @@ function StatsGrid({ stats, luck, emp, onQuick }: {
   )
 }
 
-function HealthBlock({ sheet, calc, onQuick }: { sheet: CprSheet | CprNpc; calc: CprCalc; onQuick?: QuickChange }) {
+function HealthBlock({ sheet, calc, onQuick, onRoll }: { sheet: CprSheet | CprNpc; calc: CprCalc; onQuick?: QuickChange; onRoll?: CprRollFn }) {
   const max = effectiveHpMax(sheet, calc.hpMax)
   const state = woundState(sheet.hp.current, max)
   return (
@@ -114,7 +123,17 @@ function HealthBlock({ sheet, calc, onQuick }: { sheet: CprSheet | CprNpc; calc:
         }
       />
       <Pair label="Seriously Wounded at" value={max === null ? dash : `below ${Math.ceil(max / 2)}`} />
-      <Pair label="Death Save" value={show(calc.deathSave)} />
+      <Pair
+        label="Death Save"
+        value={
+          <>
+            {onRoll && calc.deathSave !== null && (
+              <RollButton label="Death Save" className="mr-1 align-middle" onClick={() => onRoll({ kind: 'death_save', label: 'Death Save' })} />
+            )}
+            {show(calc.deathSave)}
+          </>
+        }
+      />
       {sheet.format === 'cpr' && (
         <Pair
           label="Humanity"
@@ -158,7 +177,7 @@ function ArmorBlock({ armor, onQuick }: { armor: CprSheet['armor']; onQuick?: Qu
   )
 }
 
-export function CprSheetView({ sheet, calc, onQuick }: { sheet: CprSheet; calc: CprCalc; onQuick?: QuickChange }) {
+export function CprSheetView({ sheet, calc, onQuick, onRoll }: { sheet: CprSheet; calc: CprCalc; onQuick?: QuickChange; onRoll?: CprRollFn }) {
   const role = roleOf(sheet.role)
   const emp = currentEmp(sheet.stats.emp, sheet.humanity.current)
   const loss = totalHumanityLoss(sheet)
@@ -175,11 +194,11 @@ export function CprSheetView({ sheet, calc, onQuick }: { sheet: CprSheet; calc: 
       </Section>
 
       <Section title="Statistics">
-        <StatsGrid stats={sheet.stats} luck={sheet.luck.current} emp={emp} onQuick={onQuick} />
+        <StatsGrid stats={sheet.stats} luck={sheet.luck.current} emp={emp} onQuick={onQuick} onRoll={onRoll} />
       </Section>
 
       <Section title="Health and Humanity">
-        <HealthBlock sheet={sheet} calc={calc} onQuick={onQuick} />
+        <HealthBlock sheet={sheet} calc={calc} onQuick={onQuick} onRoll={onRoll} />
       </Section>
 
       <Section title="Armour">
@@ -209,10 +228,15 @@ export function CprSheetView({ sheet, calc, onQuick }: { sheet: CprSheet; calc: 
                       key={id}
                       className={`flex items-baseline justify-between gap-2 text-sm ${trained ? 'text-surface-900 dark:text-surface-100' : 'text-surface-400 dark:text-surface-500'}`}
                     >
-                      <span className="min-w-0">
+                      <span className="flex min-w-0 items-center gap-0.5">
+                        {onRoll && def && (
+                          <RollButton label={skillLabel(skill)} onClick={() => onRoll({ kind: 'skill', key: id, stat: def.stat, label: skillLabel(skill) })} />
+                        )}
+                        <span className="min-w-0">
                         {skillLabel(skill)}
                         {def?.double && <span className="ml-1 text-xs" title="Costs double to improve">×2</span>}
                         <span className="ml-1 text-xs text-surface-500">({def ? statAbbr(def.stat) : '?'})</span>
+                        </span>
                       </span>
                       <span className="shrink-0 tabular-nums">
                         <span className="text-xs text-surface-500">{skill.level ?? 0} → </span>
@@ -235,17 +259,34 @@ export function CprSheetView({ sheet, calc, onQuick }: { sheet: CprSheet; calc: 
             <table className="w-full min-w-[36rem] text-sm">
               <thead>
                 <tr className="text-left text-xs text-surface-500 dark:text-surface-400">
-                  {['Weapon', 'Skill', 'Base', 'Damage', 'ROF', 'Magazine', 'Notes'].map(h => (
+                  {[...(onRoll ? ['Roll'] : []), 'Weapon', 'Skill', 'Base', 'Damage', 'ROF', 'Magazine', 'Notes'].map(h => (
                     <th key={h} scope="col" className="pr-2 font-medium">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {sheet.weapons.map((w, i) => {
-                  const skill = Object.values(sheet.skills).find(s => s.key === w.skill)
+                  const skillEntry = Object.entries(sheet.skills).find(([, s]) => s.key === w.skill)
+                  const skill = skillEntry?.[1]
+                  const def = skill ? skillDef(skill.key) : undefined
                   const base = skill ? skillBase(sheet, skill) : null
+                  const name = w.name || `Weapon ${i + 1}`
                   return (
                     <tr key={i} className="border-t border-surface-100 text-surface-900 dark:border-surface-700 dark:text-surface-100">
+                      {onRoll && (
+                        <td className="whitespace-nowrap py-1 pr-2">
+                          {skillEntry && def && (
+                            <button type="button" className="mr-1 rounded border border-primary-300 px-1.5 text-xs text-primary-700 hover:bg-primary-50 dark:border-primary-700 dark:text-primary-300 dark:hover:bg-primary-900/40" onClick={() => onRoll({ kind: 'skill', key: skillEntry[0], stat: def.stat, label: `${name} (${def.label})` })}>
+                              Attack
+                            </button>
+                          )}
+                          {/\d+d\d+/i.test(w.damage) && (
+                            <button type="button" className="rounded border border-primary-300 px-1.5 text-xs text-primary-700 hover:bg-primary-50 dark:border-primary-700 dark:text-primary-300 dark:hover:bg-primary-900/40" onClick={() => onRoll({ kind: 'damage', weapon: i, label: name })}>
+                              Damage
+                            </button>
+                          )}
+                        </td>
+                      )}
                       <td className="py-1 pr-2">{show(w.name)}</td>
                       <td className="pr-2">{w.skill ? skillDef(w.skill)?.label ?? w.skill : dash}</td>
                       <td className="pr-2 font-semibold">{show(base)}</td>
@@ -313,14 +354,14 @@ export function CprSheetView({ sheet, calc, onQuick }: { sheet: CprSheet; calc: 
   )
 }
 
-export function CprNpcView({ block, calc, onQuick }: { block: CprNpc; calc: CprCalc; onQuick?: QuickChange }) {
+export function CprNpcView({ block, calc, onQuick, onRoll }: { block: CprNpc; calc: CprCalc; onQuick?: QuickChange; onRoll?: CprRollFn }) {
   return (
     <div className="grid gap-3 lg:grid-cols-2" data-testid="cpr-npc">
       <Section title="Statistics">
-        <StatsGrid stats={block.stats} />
+        <StatsGrid stats={block.stats} onRoll={onRoll} />
       </Section>
       <Section title="Health">
-        <HealthBlock sheet={block} calc={calc} onQuick={onQuick} />
+        <HealthBlock sheet={block} calc={calc} onQuick={onQuick} onRoll={onRoll} />
       </Section>
       <Section title="Armour">
         <ArmorBlock armor={block.armor} onQuick={onQuick} />

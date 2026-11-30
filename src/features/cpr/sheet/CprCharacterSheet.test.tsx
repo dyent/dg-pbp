@@ -8,8 +8,10 @@ import { SystemSheet } from '../../ext/systems/SystemSheet'
 import { CprCharacterSheet } from './CprCharacterSheet'
 import { newCprNpc, newCprSheet, type CprSheet } from './cprModel'
 import { useCprSheet } from './useCprSheet'
+import { rollCpr } from './rollApi'
 
 vi.mock('./useCprSheet', () => ({ useCprSheet: vi.fn() }))
+vi.mock('./rollApi', async importOriginal => ({ ...(await importOriginal<typeof import('./rollApi')>()), rollCpr: vi.fn() }))
 
 const calc = { hpMax: 45, seriouslyWounded: 23, deathSave: 6, humanityMax: 50 }
 const reload = vi.fn()
@@ -289,6 +291,75 @@ describe('CprCharacterSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('too big')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
+})
+
+describe('CprCharacterSheet rolls', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(rollCpr).mockResolvedValue({ total: 20, success: true })
+  })
+
+  const renderWithRolls = (props: Partial<React.ComponentProps<typeof CprCharacterSheet>> = {}) =>
+    render(
+      <ToastProvider>
+        <CampaignSystemProvider system="cyberpunk_red" roomId="room1">
+          <CprCharacterSheet channelId="ch1" characterId="c1" kind="pc" canEdit isGM={false} {...props} />
+        </CampaignSystemProvider>
+      </ToastProvider>,
+    )
+
+  it('attacks with a weapon, spending Luck against a DV', async () => {
+    mockSheet({ row: row(vex()) })
+    renderWithRolls()
+    fireEvent.click(screen.getByRole('button', { name: 'Attack' }))
+    expect(screen.getByRole('dialog', { name: 'Roll Heavy Pistol (Handgun)' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('DV (optional)'), { target: { value: '15' } })
+    fireEvent.change(screen.getByLabelText('Spend Luck (3 left)'), { target: { value: '1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
+    await waitFor(() =>
+      expect(rollCpr).toHaveBeenCalledWith('c1', { kind: 'skill', key: 'handgun', stat: 'ref', label: 'Heavy Pistol (Handgun)' }, { modifier: 0, dv: 15, luck: 1, secret: false }, 'room1'),
+    )
+    expect(await screen.findByText('Total 20: Success.')).toBeInTheDocument()
+    expect(reload).toHaveBeenCalled()
+  })
+
+  it('rolls damage, a skill, a statistic and a Death Save', async () => {
+    mockSheet({ row: row(vex()) })
+    renderWithRolls({ isGM: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Damage' }))
+    expect(screen.queryByLabelText('Modifier')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
+    await waitFor(() => expect(rollCpr).toHaveBeenLastCalledWith('c1', { kind: 'damage', weapon: 0, label: 'Heavy Pistol' }, expect.objectContaining({ luck: 0 }), 'room1'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Perception' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
+    await waitFor(() => expect(rollCpr).toHaveBeenLastCalledWith('c1', { kind: 'skill', key: 'perception', stat: 'int', label: 'Perception' }, expect.anything(), 'room1'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Roll COOL' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
+    await waitFor(() => expect(rollCpr).toHaveBeenLastCalledWith('c1', { kind: 'stat', stat: 'cool', label: 'COOL' }, expect.anything(), 'room1'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Death Save' }))
+    fireEvent.change(screen.getByLabelText('Death Save penalty'), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
+    await waitFor(() => expect(rollCpr).toHaveBeenLastCalledWith('c1', { kind: 'death_save', label: 'Death Save' }, { modifier: 2, dv: null, luck: 0, secret: false }, 'room1'))
+  })
+
+  it('rolls NPC statistics, and offers no rolls to viewers who cannot edit', async () => {
+    const npc = newCprNpc()
+    npc.stats.ref = 6
+    mockSheet({ row: row(npc) })
+    const { unmount } = renderWithRolls({ kind: 'npc', isGM: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Roll REF' }))
+    expect(screen.queryByLabelText(/Spend Luck/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
+    await waitFor(() => expect(rollCpr).toHaveBeenCalledWith('c1', { kind: 'stat', stat: 'ref', label: 'REF' }, expect.anything(), 'room1'))
+    unmount()
+    mockSheet({ row: row(vex()) })
+    renderWithRolls({ canEdit: false })
+    expect(screen.queryByRole('button', { name: 'Attack' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Roll / })).not.toBeInTheDocument()
   })
 })
 

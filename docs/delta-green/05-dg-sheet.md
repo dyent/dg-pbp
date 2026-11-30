@@ -72,9 +72,22 @@ Every save adds one GM-only entry to the character's **History**: "Sheet edited 
 **Show the changes** listing each value, e.g. *POW: 12 → 11*, *Bond 1 name: (empty) → Maya*. Up to 60
 changes are listed per save.
 
+## Rolling from the sheet
+
+Whoever can edit the sheet (the GM, or the PC's player while the PC is in play) sees a small dice
+button beside each statistic (rolls the ×5 value), each skill, SAN and Luck (50%). The button opens
+a short window: choose a modifier (−40, −20, +20, +40), and the GM can tick **Secret roll**.
+**Roll** posts the result in the room that is open in the chat, like any other roll, with
+*Success*, *Failure*, *Critical success* (01 or matching digits that succeed) or *Fumble* (00 or
+matching digits that fail).
+
+- The database reads the number from the saved sheet and rolls; nobody can fake a result.
+- A **failed skill roll ticks that skill's box** for the improvement roll.
+- A **secret roll** is only visible to the GM and isn't added to the roll history.
+- NPC stat blocks roll their statistics (×5), SAN and Luck; their skills are free text.
+
 ## Known limits
 
-- The sheet is for reference only: it isn't linked to the dice roller.
 - If the GM and a player edit the same sheet at the same moment, the last save wins (each save is
   logged, so nothing is lost silently).
 - The profile's standard *Motivations* field still exists for story notes; mechanical motivations

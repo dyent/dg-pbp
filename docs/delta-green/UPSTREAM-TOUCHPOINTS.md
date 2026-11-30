@@ -127,7 +127,7 @@ Our server functions live in new folders (`supabase/functions/ext-ai-*`, shared 
 | Upstream file | What we changed | Why |
 |---|---|---|
 | `src/game-systems/index.ts` | Import `EXT_GAME_SYSTEMS` (`src/features/ext/systems/systems.ts`) and spread it into `GAME_SYSTEMS` | Adds *Delta Green* and *Cyberpunk RED* to upstream's system selector (create campaign, settings, directory labels). No profile modifiers, so upstream's modifier fields stay hidden; no marketing page (only systems in `GAME_SYSTEM_COPY` get one) |
-| `src/features/channels/ChannelView.tsx` | Import `CampaignSystemProvider`; wrap the main return's root in it (inside `PostAuthorshipProvider`, not re-indented) | Tells our panels the campaign's game system, which decides the character sheet |
+| `src/features/channels/ChannelView.tsx` | Import `CampaignSystemProvider`; wrap the main return's root in it (inside `PostAuthorshipProvider`, not re-indented), passing `channel.game_system` and the open room (`subId`) | Tells our panels the campaign's game system (which sheet) and the open room (where sheet rolls are posted) |
 
 The migration `20261130090000_dg_campaign_system.sql` changes **data** in upstream's `channels` table
 (existing campaigns with Delta Green sheets: `game_system` `none` → `delta_green`), not its schema.

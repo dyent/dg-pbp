@@ -642,8 +642,8 @@ export function ChannelView() {
   return (
     // FORK-EXT: makes "which character wrote this?" available to chat and roll history.
     <PostAuthorshipProvider channelId={channel.id} playerNames={playerNames}>
-    {/* FORK-EXT: the game system decides which character sheet our panels show */}
-    <CampaignSystemProvider system={channel.game_system}>
+    {/* FORK-EXT: game system (which sheet) and open room (where sheet rolls go) for our panels */}
+    <CampaignSystemProvider system={channel.game_system} roomId={subId ?? null}>
     {/* FORK-EXT: in-game dates for the header bar and chat dividers */}
     <InGameCalendarProvider channelId={channel.id}>
     {/* FORK-EXT: NPC names and portraits for tags in posts and the composer */}

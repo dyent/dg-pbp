@@ -63,9 +63,25 @@ changed values named (e.g. *Handgun: 4 → 5*, *Body armour SP: 11 → 9*).
 The skill list (names, linked statistics, ×2 and basic skills) was written from the core rules.
 If something doesn't match your book, tell Claude; it's one list in `cprModel.ts`.
 
+## Rolling from the sheet
+
+Whoever can edit the sheet (the GM, or the PC's player while the PC is in play) sees roll buttons:
+
+- **Skills and statistics** (dice button beside each): d10 + STAT (+ skill level). Optional
+  modifier (−20 to +20), optional **DV** (the roll succeeds when the total beats it) and **Luck**
+  to spend (taken off *Luck points left*). A natural **10** adds another d10 (critical success); a
+  natural **1** takes one away (critical failure).
+- **Weapons**: **Attack** rolls the weapon's skill (same options); **Damage** rolls the weapon's
+  dice (e.g. 3d6) and flags a **critical injury** on two or more 6s.
+- **Death Save** (beside the Death Save value): d10 + the Death Save penalty must be **under BODY**;
+  a 10 always fails. *Please check this rule against your book; it's one line to change.*
+
+The result is posted in the room open in the chat. The GM can tick **Secret roll**: only the GM
+sees it, and it isn't added to the roll history. NPC stat blocks roll statistics and Death Saves.
+
 ## Known limits
 
-- No rolling from the sheet yet (step 3), and no chat shortcuts for it yet (step 4).
+- No chat shortcuts for sheet rolls yet (step 4).
 - Role Ability details (e.g. a Netrunner's programs) go in *Role notes* as free text.
 
 ## Files

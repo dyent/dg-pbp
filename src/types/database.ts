@@ -3340,6 +3340,21 @@ export type Database = {
           updated_by: string
         }[]
       }
+      cpr_roll: {
+        Args: {
+          p_character_id: string
+          p_dv?: number
+          p_key?: string
+          p_kind: string
+          p_label?: string
+          p_luck?: number
+          p_modifier?: number
+          p_secret?: boolean
+          p_stat?: string
+          p_sub_channel_id?: string
+        }
+        Returns: Json
+      }
       cpr_set_value: {
         Args: { p_character_id: string; p_key: string; p_value: number }
         Returns: undefined
@@ -3426,6 +3441,26 @@ export type Database = {
         }[]
       }
       dg_json_int: { Args: { p_value: Json }; Returns: number }
+      dg_roll: {
+        Args: {
+          p_character_id: string
+          p_key?: string
+          p_kind: string
+          p_label?: string
+          p_modifier?: number
+          p_secret?: boolean
+          p_sub_channel_id?: string
+        }
+        Returns: Json
+      }
+      dg_roll_outcome: {
+        Args: { p_roll: number; p_target: number }
+        Returns: {
+          critical: boolean
+          fumble: boolean
+          success: boolean
+        }[]
+      }
       dg_set_pool: {
         Args: { p_character_id: string; p_pool: string; p_value: number }
         Returns: undefined
@@ -3547,6 +3582,20 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      ext__post_sheet_roll: {
+        Args: {
+          p_character_id: string
+          p_content: string
+          p_modifier: number
+          p_notation: string
+          p_rolls: number[]
+          p_secret: boolean
+          p_sub_channel_id: string
+          p_success: boolean
+          p_total: number
+        }
+        Returns: string
+      }
       ext__refresh_posting: {
         Args: { p_channel_id: string; p_user_id: string }
         Returns: undefined
@@ -3563,6 +3612,7 @@ export type Database = {
         Args: { p_channel_id: string }
         Returns: undefined
       }
+      ext__roll_label: { Args: { p_label: string }; Returns: string }
       ext__room_has_own_date: {
         Args: { p_channel_id: string; p_sub_channel_id: string }
         Returns: boolean

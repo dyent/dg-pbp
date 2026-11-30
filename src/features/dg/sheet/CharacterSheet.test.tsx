@@ -8,10 +8,12 @@ import { CampaignSystemProvider } from '../../ext/systems/campaignSystemContext'
 import { CharacterSheet } from './CharacterSheet'
 import { MySheetButton } from './MySheetButton'
 import { useSheet } from './useSheet'
+import { rollDg } from './rollApi'
 import { newAgentSheet, newNpcBlock } from './sheetModel'
 import type { CharacterSummary } from '../../ext/characters/characterModel'
 
 vi.mock('./useSheet', () => ({ useSheet: vi.fn() }))
+vi.mock('./rollApi', async importOriginal => ({ ...(await importOriginal<typeof import('./rollApi')>()), rollDg: vi.fn() }))
 vi.mock('../../ext/characters/useCharacterList', () => ({ useCharacterList: vi.fn() }))
 
 const calc = { hpMax: 12, wpMax: 13, sanStart: 65, sanMax: 99, breakingPointStart: 52 }
@@ -36,6 +38,70 @@ function renderSheet(props: Partial<React.ComponentProps<typeof CharacterSheet>>
   )
   return all
 }
+
+describe('CharacterSheet rolls', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  const sheetWithValues = () => {
+    const data = newAgentSheet()
+    data.stats.dex.score = 12
+    data.san.current = 55
+    return { ...agentRow, data }
+  }
+
+  it('rolls a skill in the open room and reloads when it fails', async () => {
+    vi.mocked(rollDg).mockResolvedValue({ roll: 94, target: 40, result: 'Failure' })
+    mockSheet({ row: sheetWithValues() })
+    render(
+      <ToastProvider>
+        <CampaignSystemProvider system="delta_green" roomId="room1">
+          <CharacterSheet channelId="ch1" characterId="c1" kind="pc" canEdit isGM={false} />
+        </CampaignSystemProvider>
+      </ToastProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Alertness 20%' }))
+    expect(screen.getByText(/A failed roll ticks the box/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Modifier'), { target: { value: '20' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
+    await waitFor(() => expect(rollDg).toHaveBeenCalledWith('c1', { kind: 'skill', key: 'alertness', label: 'Alertness', base: 20 }, 20, false, 'room1'))
+    expect(await screen.findByText('Rolled 94 against 40%: Failure.')).toBeInTheDocument()
+    expect(reload).toHaveBeenCalled()
+  })
+
+  it('rolls statistics ×5, SAN and Luck, with a secret option for the GM', async () => {
+    vi.mocked(rollDg).mockResolvedValue({ roll: 10, target: 60, result: 'Success' })
+    mockSheet({ row: sheetWithValues() })
+    renderSheet({ isGM: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Roll DEX ×5' }))
+    fireEvent.click(screen.getByLabelText('Secret roll (only you see it)'))
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
+    await waitFor(() => expect(rollDg).toHaveBeenCalledWith('c1', { kind: 'stat', key: 'dex', label: 'DEX ×5', base: 60 }, 0, true, null))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(reload).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Roll SAN' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Luck' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
+    await waitFor(() => expect(rollDg).toHaveBeenLastCalledWith('c1', { kind: 'luck', key: null, label: 'Luck', base: 50 }, 0, false, null))
+  })
+
+  it('has no roll buttons for viewers who cannot edit', () => {
+    mockSheet({ row: sheetWithValues() })
+    renderSheet({ canEdit: false })
+    expect(screen.queryByRole('button', { name: /^Roll / })).not.toBeInTheDocument()
+  })
+
+  it('rolls an NPC statistic', async () => {
+    vi.mocked(rollDg).mockResolvedValue({ roll: 10, target: 70, result: 'Success' })
+    const block = newNpcBlock()
+    block.stats.str.score = 14
+    mockSheet({ row: { ...agentRow, data: block } })
+    renderSheet({ kind: 'npc', isGM: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Roll STR ×5' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
+    await waitFor(() => expect(rollDg).toHaveBeenCalledWith('c1', { kind: 'stat', key: 'str', label: 'STR ×5', base: 70 }, 0, false, null))
+  })
+})
 
 describe('CharacterSheet', () => {
   beforeEach(() => {

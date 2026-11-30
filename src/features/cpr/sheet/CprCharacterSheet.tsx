@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { useToast } from '../../../contexts/ToastContext'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY } from '../../ext/characters/ui'
+import { RollDialog, type RollRequest } from '../../ext/rolls/RollDialog'
+import { useCampaignRoom } from '../../ext/systems/campaignSystemContext'
+import { cprSummary, rollCpr, type CprRollTarget } from './rollApi'
 import { CprNpcEditor, CprSheetEditor } from './CprSheetEditor'
 import { CprNpcView, CprSheetView, type QuickChange } from './CprSheetView'
 import { newCprNpc, newCprSheet, parseCpr, type CprData } from './cprModel'
@@ -30,6 +33,8 @@ export function CprCharacterSheet({ channelId, characterId, kind, canEdit, isGM,
   const [busy, setBusy] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
   const noun = kind === 'pc' ? 'sheet' : 'stat block'
+  const roomId = useCampaignRoom()
+  const [rolling, setRolling] = useState<CprRollTarget | null>(null)
 
   useEffect(() => {
     onEditingChange?.(editing)
@@ -104,6 +109,34 @@ export function CprCharacterSheet({ channelId, characterId, kind, canEdit, isGM,
       }
     : undefined
 
+  const luckLeft = sheet.format === 'cpr' ? sheet.luck.current ?? 0 : undefined
+  const rollRequest = (target: CprRollTarget): RollRequest => {
+    const check = target.kind === 'skill' || target.kind === 'stat'
+    return {
+      title: target.kind === 'damage' ? `${target.label} damage` : target.label,
+      modifier:
+        target.kind === 'damage'
+          ? { kind: 'none' }
+          : target.kind === 'death_save'
+            ? { kind: 'range', min: 0, max: 20, label: 'Death Save penalty' }
+            : { kind: 'range', min: -20, max: 20 },
+      dv: check,
+      luckLeft: check ? luckLeft : undefined,
+      hint:
+        target.kind === 'death_save'
+          ? 'Succeeds when d10 + penalty is under BODY; a 10 always fails.'
+          : target.kind === 'damage'
+            ? 'Two or more 6s are a critical injury.'
+            : 'd10 + STAT + skill. A 10 adds another d10; a 1 takes one away.',
+      roll: async choice => {
+        const result = await rollCpr(characterId, target, choice, roomId)
+        // Spent Luck comes off the sheet: show it.
+        if (choice.luck > 0) reload()
+        return cprSummary(target, result)
+      },
+    }
+  }
+
   const handleSave = async (next: CprData) => {
     const ok = await run(() => save(next), 'Sheet saved.')
     if (ok) setEditing(false)
@@ -138,10 +171,11 @@ export function CprCharacterSheet({ channelId, characterId, kind, canEdit, isGM,
         </div>
       </div>
       {sheet.format === 'cpr' ? (
-        <CprSheetView sheet={sheet} calc={row.calc} onQuick={quick} />
+        <CprSheetView sheet={sheet} calc={row.calc} onQuick={quick} onRoll={canEdit ? setRolling : undefined} />
       ) : (
-        <CprNpcView block={sheet} calc={row.calc} onQuick={quick} />
+        <CprNpcView block={sheet} calc={row.calc} onQuick={quick} onRoll={canEdit ? setRolling : undefined} />
       )}
+      {rolling && <RollDialog isGM={isGM} onClose={() => setRolling(null)} request={rollRequest(rolling)} />}
       {confirmRemove && (
         <ConfirmDialog
           title={`Remove this ${noun}?`}

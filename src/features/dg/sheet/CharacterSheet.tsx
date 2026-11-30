@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { useToast } from '../../../contexts/ToastContext'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY } from '../../ext/characters/ui'
+import { RollDialog } from '../../ext/rolls/RollDialog'
+import { useCampaignRoom } from '../../ext/systems/campaignSystemContext'
+import { DG_MODIFIERS, dgSummary, rollDg, type DgRollTarget } from './rollApi'
 import { NpcBlockEditor, SheetEditor } from './SheetEditor'
 import { NpcBlockView, SheetView, type PoolChange } from './SheetView'
 import { newAgentSheet, newNpcBlock, parseSheet, type SheetData } from './sheetModel'
@@ -32,6 +35,8 @@ export function CharacterSheet({ channelId, characterId, kind, canEdit, isGM, on
   // A tick-box change shown straight away, until the saved sheet comes back.
   const [ticked, setTicked] = useState<{ data: unknown; sheet: SheetData } | null>(null)
   const noun = kind === 'pc' ? 'sheet' : 'stat block'
+  const roomId = useCampaignRoom()
+  const [rolling, setRolling] = useState<DgRollTarget | null>(null)
 
   useEffect(() => {
     onEditingChange?.(editing)
@@ -156,9 +161,26 @@ export function CharacterSheet({ channelId, characterId, kind, canEdit, isGM, on
         </div>
       </div>
       {sheet.format === 'agent' ? (
-        <SheetView sheet={sheet} calc={row.calc} onPoolChange={poolChange} onTick={tickChange} />
+        <SheetView sheet={sheet} calc={row.calc} onPoolChange={poolChange} onTick={tickChange} onRoll={canEdit ? setRolling : undefined} />
       ) : (
-        <NpcBlockView block={sheet} calc={row.calc} onPoolChange={poolChange} />
+        <NpcBlockView block={sheet} calc={row.calc} onPoolChange={poolChange} onRoll={canEdit ? setRolling : undefined} />
+      )}
+      {rolling && (
+        <RollDialog
+          isGM={isGM}
+          onClose={() => setRolling(null)}
+          request={{
+            title: `${rolling.label} ${rolling.base}%`,
+            modifier: { kind: 'steps', steps: DG_MODIFIERS },
+            hint: rolling.kind === 'skill' ? 'A failed roll ticks the box beside the skill, for the improvement roll.' : undefined,
+            roll: async choice => {
+              const result = await rollDg(characterId, rolling, choice.modifier, choice.secret, roomId)
+              // A failed skill roll ticked its box: show it.
+              if (rolling.kind === 'skill' && result.roll > result.target) reload()
+              return dgSummary(result)
+            },
+          }}
+        />
       )}
       {confirmRemove && (
         <ConfirmDialog
