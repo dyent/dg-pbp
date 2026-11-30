@@ -67,8 +67,8 @@ describe('describeRecordEvent', () => {
   const e = (eventType: string, details: Record<string, unknown> = {}): RecordEvent => ({ id: 'e', eventType, details, actorId: null, createdAt: 't' })
 
   it('describes every kind of history entry', () => {
-    expect(describeRecordEvent(e('created', { kind: 'organisation' }), nameOf)).toBe('Created as an organisation.')
-    expect(describeRecordEvent(e('created', { kind: 'clue' }), nameOf)).toBe('Created as a clue.')
+    expect(describeRecordEvent(e('created', { kind: 'organisation' }), nameOf)).toBe('Created as a group.')
+    expect(describeRecordEvent(e('created', { kind: 'clue' }), nameOf)).toBe('Created as a lead.')
     expect(describeRecordEvent(e('created', { kind: 'nope' }), nameOf)).toBe('Created as a record.')
     expect(describeRecordEvent(e('renamed', { from: 'A', to: 'B' }), nameOf)).toBe('Renamed from "A" to "B".')
     expect(describeRecordEvent(e('visibility_changed', { from: 'gm', to: 'selected', added: ['u1'], removed: [] }), nameOf)).toBe(

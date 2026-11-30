@@ -24,7 +24,7 @@ export function useRecords(channelId: string, isGM: boolean) {
         setTags(tagList)
         setError(null)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load the case file.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load the campaign files.')
       } finally {
         if (!cancelled) setLoading(false)
       }

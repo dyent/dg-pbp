@@ -29,7 +29,15 @@ export interface RollRequest {
   roll: (choice: RollChoice) => Promise<string>
 }
 
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
+/** Keeps a typed modifier to an optional sign (+, - or −) and up to two digits. */
+export const cleanSigned = (raw: string) => raw.replace(/[^\d+\-−]/g, '').replace(/^([+\-−]?)\D*(\d{0,2}).*$/, '$1$2')
+/** "+2", "−3", "4" → 2, -3, 4; anything else → NaN. */
+export const parseSigned = (text: string) => (/^[+\-−]?\d{1,2}$/.test(text) ? Number(text.replace('−', '-').replace('+', '')) : Number.NaN)
+// The shared input style is full width; these boxes take the width they're given.
+const NARROW_INPUT = INPUT.replace('w-full', '')
+const STEP_BUTTON =
+  'inline-flex h-9 w-9 items-center justify-center rounded-md border border-surface-300 text-base text-surface-700 hover:bg-surface-100 focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-40 dark:border-surface-600 dark:text-surface-200 dark:hover:bg-surface-700'
 
 /**
  * The small window opened by a roll button on a sheet: modifier, optional DV
@@ -40,7 +48,7 @@ export function RollDialog({ request, isGM, onClose }: { request: RollRequest; i
   const { addToast } = useToast()
   const panelRef = useRef<HTMLDivElement>(null)
   const ids = useId()
-  const [modifier, setModifier] = useState(String(request.initial?.modifier ?? 0))
+  const [modifier, setModifier] = useState(request.modifier.kind === 'range' ? signed(request.initial?.modifier ?? 0) : String(request.initial?.modifier ?? 0))
   const [dv, setDv] = useState(request.initial?.dv != null ? String(request.initial.dv) : '')
   const [luck, setLuck] = useState('0')
   const [secret, setSecret] = useState(false)
@@ -49,7 +57,7 @@ export function RollDialog({ request, isGM, onClose }: { request: RollRequest; i
   useFocusTrap(panelRef)
 
   const mod = request.modifier
-  const modValue = Number(modifier)
+  const modValue = mod.kind === 'range' ? parseSigned(modifier) : Number(modifier)
   const dvValue = dv.trim() === '' ? null : Number(dv)
   const luckValue = Number(luck || '0')
   const luckMax = request.luckLeft ?? 0
@@ -103,19 +111,37 @@ export function RollDialog({ request, isGM, onClose }: { request: RollRequest; i
           {mod.kind === 'range' && (
             <div>
               <label htmlFor={`${ids}-mod`} className={LABEL}>{mod.label ?? 'Modifier'}</label>
-              <input id={`${ids}-mod`} inputMode="numeric" value={modifier} onChange={e => setModifier(e.target.value.replace(/[^\d-]/g, '').slice(0, 3))} className={`${INPUT} mt-1 w-24`} />
+              <div className="mt-1 flex items-center gap-1">
+                <button type="button" className={STEP_BUTTON} aria-label={`Lower the ${(mod.label ?? 'modifier').toLowerCase()}`} disabled={!Number.isInteger(modValue) || modValue <= mod.min} onClick={() => setModifier(signed(Math.max(modValue - 1, mod.min)))}>
+                  −
+                </button>
+                <input
+                  id={`${ids}-mod`}
+                  inputMode="numeric"
+                  value={modifier}
+                  onChange={e => setModifier(cleanSigned(e.target.value))}
+                  onBlur={() => Number.isInteger(modValue) && setModifier(signed(modValue))}
+                  className={`${NARROW_INPUT} w-16 text-center`}
+                />
+                <button type="button" className={STEP_BUTTON} aria-label={`Raise the ${(mod.label ?? 'modifier').toLowerCase()}`} disabled={!Number.isInteger(modValue) || modValue >= mod.max} onClick={() => setModifier(signed(Math.min(modValue + 1, mod.max)))}>
+                  +
+                </button>
+              </div>
+              <p className="mt-1 text-xs text-surface-500 dark:text-surface-400">
+                {mod.min < 0 ? 'Added to the roll: use − for a penalty, e.g. −2.' : 'Added to the d10 roll.'}
+              </p>
             </div>
           )}
           {request.dv && (
             <div>
               <label htmlFor={`${ids}-dv`} className={LABEL}>DV (optional)</label>
-              <input id={`${ids}-dv`} inputMode="numeric" placeholder="e.g. 15" value={dv} onChange={e => setDv(e.target.value.replace(/\D/g, '').slice(0, 2))} className={`${INPUT} mt-1 w-24`} />
+              <input id={`${ids}-dv`} inputMode="numeric" placeholder="e.g. 15" value={dv} onChange={e => setDv(e.target.value.replace(/\D/g, '').slice(0, 2))} className={`${NARROW_INPUT} mt-1 w-24`} />
             </div>
           )}
           {request.luckLeft !== undefined && (
             <div>
               <label htmlFor={`${ids}-luck`} className={LABEL}>Spend Luck ({luckMax} left)</label>
-              <input id={`${ids}-luck`} inputMode="numeric" value={luck} disabled={luckMax === 0} onChange={e => setLuck(e.target.value.replace(/\D/g, '').slice(0, 2))} className={`${INPUT} mt-1 w-24`} />
+              <input id={`${ids}-luck`} inputMode="numeric" value={luck} disabled={luckMax === 0} onChange={e => setLuck(e.target.value.replace(/\D/g, '').slice(0, 2))} className={`${NARROW_INPUT} mt-1 w-24`} />
             </div>
           )}
           {isGM && (
@@ -153,10 +179,12 @@ export function RollButton({ label, onClick, className = '' }: { label: string; 
     >
       <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <rect x="4" y="4" width="16" height="16" rx="3" strokeWidth={2} />
-        <circle cx="9" cy="9" r="1.5" fill="currentColor" />
-        <circle cx="15" cy="15" r="1.5" fill="currentColor" />
-        <circle cx="15" cy="9" r="1.5" fill="currentColor" />
-        <circle cx="9" cy="15" r="1.5" fill="currentColor" />
+        <circle cx="9" cy="8.5" r="1.4" fill="currentColor" />
+        <circle cx="9" cy="12" r="1.4" fill="currentColor" />
+        <circle cx="9" cy="15.5" r="1.4" fill="currentColor" />
+        <circle cx="15" cy="8.5" r="1.4" fill="currentColor" />
+        <circle cx="15" cy="12" r="1.4" fill="currentColor" />
+        <circle cx="15" cy="15.5" r="1.4" fill="currentColor" />
       </svg>
     </button>
   )

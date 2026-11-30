@@ -9,24 +9,24 @@ export const RECORD_KINDS = ['operation', 'location', 'organisation', 'clue'] as
 export type RecordKind = (typeof RECORD_KINDS)[number]
 
 export const KIND_LABELS: Record<RecordKind, string> = {
-  operation: 'Operation',
+  operation: 'Mission',
   location: 'Location',
-  organisation: 'Organisation',
-  clue: 'Clue',
+  organisation: 'Group',
+  clue: 'Lead',
 }
 
 export const KIND_PLURALS: Record<RecordKind, string> = {
-  operation: 'Operations',
+  operation: 'Missions',
   location: 'Locations',
-  organisation: 'Organisations',
-  clue: 'Clues',
+  organisation: 'Groups',
+  clue: 'Leads',
 }
 
 export const KIND_HINTS: Record<RecordKind, string> = {
-  operation: 'An adventure or mission: briefing, summary, outcome.',
-  location: 'A place: the morgue, a motel room, a safehouse.',
-  organisation: 'A group: a sheriff’s office, a cult, a front company.',
-  clue: 'Evidence the agents found or could find.',
+  operation: 'A mission, job or adventure: briefing, summary, outcome.',
+  location: 'A place: a bar, a safehouse, a crime scene.',
+  organisation: 'A group: a gang, a corporation, a cult, an agency.',
+  clue: 'Something the players found or could find: evidence, a rumour, a tip.',
 }
 
 export function isRecordKind(value: unknown): value is RecordKind {
@@ -56,7 +56,7 @@ export const RECORD_VISIBILITY_LABELS: Record<RecordVisibility, string> = {
 
 export const RECORD_VISIBILITY_HINTS: Record<RecordVisibility, string> = {
   gm: 'Your prep and notes. Players can’t see it.',
-  players: 'Every player sees it in their Case files (fields marked GM only stay hidden).',
+  players: 'Every player sees it in their Campaign Files (fields marked GM only stay hidden).',
   selected: 'Only the players you tick see it (fields marked GM only stay hidden).',
 }
 

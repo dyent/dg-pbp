@@ -110,7 +110,7 @@ describe('Case file', () => {
   it('lists records by kind and opens one with every field and the history (GM)', async () => {
     renderPanel()
     expect(within(await screen.findByRole('region', { name: 'Locations' })).getByText('Morgue')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Clues' })).getByText('Bloody glove')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Leads' })).getByText('Bloody glove')).toBeInTheDocument()
     expect(screen.getAllByText('Hidden').length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByText('Morgue'))
@@ -124,23 +124,23 @@ describe('Case file', () => {
   it('shows clue statuses and filters by them', async () => {
     vi.mocked(api.listRecords).mockResolvedValue([morgue, { ...glove, clueStatus: 'investigated' }])
     renderPanel({ isGM: false })
-    const clues = await screen.findByRole('region', { name: 'Clues' })
+    const clues = await screen.findByRole('region', { name: 'Leads' })
     expect(within(clues).getByText('Investigated')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Show clue status'), { target: { value: 'resolved' } })
+    fireEvent.change(screen.getByLabelText('Show lead status'), { target: { value: 'resolved' } })
     expect(screen.getByText('No records match.')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Show clue status'), { target: { value: 'investigated' } })
+    fireEvent.change(screen.getByLabelText('Show lead status'), { target: { value: 'investigated' } })
     expect(screen.getByText('Bloody glove')).toBeInTheDocument()
     expect(screen.queryByText('Morgue')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByText('Bloody glove'))
-    expect(await screen.findByRole('region', { name: 'Clue' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Lead' })).toBeInTheDocument()
   })
 
   it('has no status filter without clues', async () => {
     vi.mocked(api.listRecords).mockResolvedValue([morgue])
     renderPanel()
     await screen.findByText('Morgue')
-    expect(screen.queryByLabelText('Show clue status')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Show lead status')).not.toBeInTheDocument()
   })
 
   it('filters by search, kind and tag', async () => {
@@ -151,7 +151,7 @@ describe('Case file', () => {
     fireEvent.change(screen.getByLabelText('Show kind'), { target: { value: 'all' } })
     fireEvent.change(screen.getByLabelText('Show tag'), { target: { value: 't1' } })
     expect(screen.queryByText('Bloody glove')).not.toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Search the case file'), { target: { value: 'zzz' } })
+    fireEvent.change(screen.getByLabelText('Search the campaign files'), { target: { value: 'zzz' } })
     expect(screen.getByText('No records match.')).toBeInTheDocument()
   })
 
@@ -186,7 +186,7 @@ describe('Case file', () => {
   it('tells players when nothing has been shared and the GM how to start', async () => {
     vi.mocked(api.listRecords).mockResolvedValue([])
     renderPanel({ isGM: false })
-    expect(await screen.findByText('Nothing has been added to your case file yet.')).toBeInTheDocument()
+    expect(await screen.findByText('Nothing has been added to your campaign files yet.')).toBeInTheDocument()
   })
 
   it('creates a record of the chosen kind, which then opens', async () => {
@@ -196,7 +196,7 @@ describe('Case file', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(await screen.findByText('The record needs a name.')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByText('Organisation'))
+    fireEvent.click(screen.getByText('Group'))
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'The Fellowship' } })
     vi.mocked(api.listRecords).mockResolvedValue([morgue, glove, { ...glove, id: 'r3', kind: 'organisation', name: 'The Fellowship' }])
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
@@ -301,9 +301,9 @@ describe('Case file', () => {
   it('deletes a record after confirming', async () => {
     renderPanel()
     fireEvent.click(await screen.findByText('Bloody glove'))
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete clue' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete lead' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Delete clue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete lead' }))
     vi.mocked(api.listRecords).mockResolvedValue([morgue])
     fireEvent.click(screen.getByRole('button', { name: 'Delete for good' }))
     await waitFor(() => expect(api.deleteRecord).toHaveBeenCalledWith('r2'))
@@ -315,10 +315,10 @@ describe('Case file', () => {
     vi.mocked(api.deleteRecord).mockRejectedValue(new Error('Campaign is archived'))
     renderPanel()
     fireEvent.click(await screen.findByText('Bloody glove'))
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete clue' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete lead' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete for good' }))
     expect(await screen.findByText('Campaign is archived')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Delete clue' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete lead' })).toBeInTheDocument()
   })
 
   it('offers a retry when loading fails, and nothing to change in an archived campaign', async () => {
@@ -358,12 +358,12 @@ describe('Case file', () => {
         />
       </ToastProvider>,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Case files' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Campaign Files' }))
     fireEvent.click(await screen.findByText('Bloody glove'))
     fireEvent.click(await screen.findByText('Chosen players'))
     expect(screen.getByLabelText('Sam')).toBeInTheDocument()
     expect(screen.queryByLabelText('Blocked')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Close case file' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close campaign files' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

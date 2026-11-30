@@ -1,4 +1,4 @@
-// cspell:words Lifepath lifepath Armorjack Cyberaudio cyberdeck Netrunner netrunner Streetslang specialisation specialisations autofire Autofire Moto Vexx
+// cspell:words Cyberaudio Cybereye Cyberarm Cyberleg Fashionware fashionware Borgware borgware Lifepath lifepath Armorjack Cyberaudio cyberdeck Netrunner netrunner Streetslang specialisation specialisations autofire Autofire Moto Vexx
 // cspell:words Armorjack cyberware Cyberware
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -36,7 +36,8 @@ function vex(): CprSheet {
   s.skills.handgun.level = 6
   s.armor.body = { name: 'Light Armorjack', sp: 9, spMax: 11 }
   s.weapons = [{ name: 'Heavy Pistol', skill: 'handgun', damage: '3d6', rof: '2', magazine: '8', notes: '' }]
-  s.cyberware = [{ name: 'Cyberaudio Suite', notes: 'left ear', humanityLoss: 7 }]
+  s.foundations = { cyberaudio: { fitted: true, humanityLoss: 3 } }
+  s.cyberware = [{ section: 'cyberaudio', name: 'Amplified Hearing', notes: 'left ear', humanityLoss: 4 }]
   s.eddies = 2500
   return s
 }
@@ -152,9 +153,11 @@ describe('CprCharacterSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Weapon' }))
     fireEvent.change(screen.getByLabelText('Weapon 2 name'), { target: { value: 'Knife' } })
     fireEvent.change(screen.getByLabelText('Weapon 2 skill'), { target: { value: 'melee_weapon' } })
-    fireEvent.click(screen.getByRole('button', { name: '+ Cyberware' }))
-    fireEvent.change(screen.getByLabelText('Cyberware 2 name'), { target: { value: 'Wolvers' } })
-    fireEvent.change(screen.getByLabelText('Cyberware 2 Humanity loss'), { target: { value: '7' } })
+    fireEvent.click(screen.getByLabelText('Fitted', { selector: 'fieldset:nth-of-type(4) input' }))
+    fireEvent.change(screen.getByLabelText('Right Cyberarm Humanity loss'), { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Right Cyberarm' }))
+    fireEvent.change(screen.getByLabelText('Right Cyberarm item name'), { target: { value: 'Wolvers' } })
+    fireEvent.change(screen.getByLabelText('Wolvers Humanity loss', { exact: false }), { target: { value: '7' } })
     fireEvent.click(screen.getByRole('button', { name: 'Set to 50 − cyberware (36)' }))
     fireEvent.click(screen.getByRole('button', { name: 'Remove weapon Heavy Pistol' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -165,7 +168,8 @@ describe('CprCharacterSheet', () => {
     expect(saved.skills.handgun.level).toBe(7)
     expect(saved.eddies).toBe(3000)
     expect(saved.weapons).toEqual([{ name: 'Knife', skill: 'melee_weapon', damage: '', rof: '', magazine: '', notes: '' }])
-    expect(saved.cyberware[1]).toEqual({ name: 'Wolvers', notes: '', humanityLoss: 7 })
+    expect(saved.cyberware[1]).toEqual({ section: 'right_arm', name: 'Wolvers', notes: '', humanityLoss: 7 })
+    expect(saved.foundations.right_arm).toEqual({ fitted: true, humanityLoss: 0 })
     expect(saved.humanity.current).toBe(36)
     expect(await screen.findByText('Sheet saved.')).toBeInTheDocument()
   })
@@ -191,7 +195,7 @@ describe('CprCharacterSheet', () => {
     typeIn('Weapon 1 ROF', '1')
     typeIn('Weapon 1 magazine', '6')
     typeIn('Weapon 1 notes', 'Excellent')
-    typeIn('Cyberware 1 notes', 'right ear')
+    typeIn('Cyberaudio Suite Amplified Hearing data', 'right ear')
     typeIn('Improvement Points (IP)', '30')
     typeIn('Current Humanity', '40')
     typeIn('HP maximum override', '50')
@@ -201,8 +205,8 @@ describe('CprCharacterSheet', () => {
     typeIn('Lifepath', 'Grew up in Watson')
     typeIn('Notes', 'Owes a fixer')
     typeIn('Intelligence', '6')
-    fireEvent.click(screen.getByRole('button', { name: '+ Cyberware' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Remove cyberware 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Borgware' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove item from Borgware' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(save).toHaveBeenCalled())
     expect(save.mock.calls[0][0]).toMatchObject({

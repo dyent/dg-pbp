@@ -1,4 +1,4 @@
-// cspell:words Lifepath lifepath Armorjack Cyberaudio cyberdeck Netrunner netrunner Streetslang specialisation specialisations autofire Autofire Moto Vexx
+// cspell:words Cyberaudio Cybereye Cyberarm Cyberleg Fashionware fashionware Borgware borgware Lifepath lifepath Armorjack Cyberaudio cyberdeck Netrunner netrunner Streetslang specialisation specialisations autofire Autofire Moto Vexx
 // cspell:words cyberware Cyberware eddies Eddies
 import type { ReactNode } from 'react'
 import { BADGE } from '../../ext/characters/ui'
@@ -8,10 +8,12 @@ import type { CprRollTarget } from './rollApi'
 import { Section } from '../../dg/sheet/SheetView'
 import type { CprCalc, QuickKey } from './cprApi'
 import {
+  CYBER_SECTIONS,
   STAT_KEYS,
   STAT_LABELS,
   WOUND_LABELS,
   currentEmp,
+  cyberwareIn,
   effectiveHpMax,
   groupedSkills,
   roleOf,
@@ -22,6 +24,7 @@ import {
   totalHumanityLoss,
   woundState,
   type ArmorPiece,
+  type Cyberware,
   type CprNpc,
   type CprSheet,
   type WoundState,
@@ -177,6 +180,68 @@ function ArmorBlock({ armor, onQuick }: { armor: CprSheet['armor']; onQuick?: Qu
   )
 }
 
+/** One section of the cyberware page, as on the paper sheet. */
+function CyberSectionCard({ title, fitted, foundationLoss, rows }: {
+  title: string
+  /** Body-part sections: is the foundation fitted? Undefined for list sections. */
+  fitted?: boolean
+  foundationLoss?: number | null
+  rows: Cyberware[]
+}) {
+  return (
+    <section aria-label={title} className="self-start rounded border-2 border-red-600 dark:border-red-500">
+      <h5 className="flex items-center justify-between gap-2 bg-surface-900 px-2 py-1 text-sm font-semibold text-white dark:bg-surface-950">
+        <span className="flex items-center gap-1.5">
+          {title}
+          {fitted !== undefined && (
+            <span
+              aria-label={fitted ? 'fitted' : 'not fitted'}
+              className={`inline-flex h-4 w-4 items-center justify-center rounded-sm border border-white text-xs ${fitted ? 'bg-white text-surface-900' : ''}`}
+            >
+              {fitted ? '✓' : ''}
+            </span>
+          )}
+        </span>
+        <span className="text-xs font-normal">{fitted && foundationLoss != null ? `HL ${foundationLoss}` : 'Data'}</span>
+      </h5>
+      {rows.length === 0 ? (
+        <p className="px-2 py-1 text-sm">{dash}</p>
+      ) : (
+        <ul className="divide-y divide-surface-100 dark:divide-surface-700">
+          {rows.map((c, i) => (
+            <li key={i} className="grid grid-cols-2 gap-2 px-2 py-1 text-sm text-surface-900 dark:text-surface-100">
+              <span className="break-words">{c.name || dash}</span>
+              <span className="flex justify-between gap-2 break-words text-surface-700 dark:text-surface-300">
+                <span>{c.notes}</span>
+                {c.humanityLoss != null && <span className="shrink-0 text-xs text-surface-500">HL {c.humanityLoss}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/** The cyberware page: only the sections that have something in them. */
+function CyberwareView({ sheet }: { sheet: CprSheet }) {
+  const used = CYBER_SECTIONS.filter(sec => sheet.foundations[sec.key]?.fitted || cyberwareIn(sheet, sec.key).length > 0)
+  if (used.length === 0) return <p className="text-sm">{dash}</p>
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {used.map(sec => (
+        <CyberSectionCard
+          key={sec.key}
+          title={sec.label}
+          fitted={sec.foundation ? !!sheet.foundations[sec.key]?.fitted : undefined}
+          foundationLoss={sheet.foundations[sec.key]?.humanityLoss}
+          rows={cyberwareIn(sheet, sec.key).map(x => x.c)}
+        />
+      ))}
+    </div>
+  )
+}
+
 export function CprSheetView({ sheet, calc, onQuick, onRoll }: { sheet: CprSheet; calc: CprCalc; onQuick?: QuickChange; onRoll?: CprRollFn }) {
   const role = roleOf(sheet.role)
   const emp = currentEmp(sheet.stats.emp, sheet.humanity.current)
@@ -213,40 +278,46 @@ export function CprSheetView({ sheet, calc, onQuick, onRoll }: { sheet: CprSheet
       </Section>
 
       <Section title="Skills" className="lg:col-span-2">
-        <p className="mb-2 text-xs text-surface-500 dark:text-surface-400">Base = STAT + level, added to a d10 roll.</p>
+        <p className="mb-2 text-xs text-surface-500 dark:text-surface-400">BASE = LVL + STAT: what you add to a d10 roll.</p>
         <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
           {groupedSkills(sheet.skills).map(([group, skills]) => (
-            <div key={group}>
-              <h5 className="mb-1 text-xs font-semibold text-surface-600 dark:text-surface-300">{group}</h5>
-              <ul className="space-y-0.5">
+            <table key={group} className="w-full self-start text-sm">
+              <thead>
+                <tr className="bg-surface-800 text-xs font-semibold uppercase tracking-wide text-white dark:bg-surface-950">
+                  <th scope="col" className="rounded-l px-1.5 py-1 text-left">{group}</th>
+                  <th scope="col" className="w-9 py-1 text-center">LVL</th>
+                  <th scope="col" className="w-9 py-1 text-center">STAT</th>
+                  <th scope="col" className="w-10 rounded-r py-1 text-center">BASE</th>
+                </tr>
+              </thead>
+              <tbody>
                 {skills.map(([id, skill]) => {
                   const def = skillDef(skill.key)
                   const base = skillBase(sheet, skill)
+                  const stat = def ? sheet.stats[def.stat] : null
                   const trained = (skill.level ?? 0) > 0
                   return (
-                    <li
-                      key={id}
-                      className={`flex items-baseline justify-between gap-2 text-sm ${trained ? 'text-surface-900 dark:text-surface-100' : 'text-surface-400 dark:text-surface-500'}`}
-                    >
-                      <span className="flex min-w-0 items-center gap-0.5">
-                        {onRoll && def && (
-                          <RollButton label={skillLabel(skill)} onClick={() => onRoll({ kind: 'skill', key: id, stat: def.stat, label: skillLabel(skill) })} />
-                        )}
-                        <span className="min-w-0">
-                        {skillLabel(skill)}
-                        {def?.double && <span className="ml-1 text-xs" title="Costs double to improve">×2</span>}
-                        <span className="ml-1 text-xs text-surface-500">({def ? statAbbr(def.stat) : '?'})</span>
+                    <tr key={id} className={`border-b border-surface-100 dark:border-surface-700 ${trained ? 'text-surface-900 dark:text-surface-100' : 'text-surface-400 dark:text-surface-500'}`}>
+                      <th scope="row" className="py-0.5 pr-1 text-left font-normal">
+                        <span className="flex min-w-0 items-center gap-0.5">
+                          {onRoll && def && (
+                            <RollButton label={skillLabel(skill)} onClick={() => onRoll({ kind: 'skill', key: id, stat: def.stat, label: skillLabel(skill) })} />
+                          )}
+                          <span className="min-w-0">
+                            {skillLabel(skill)}
+                            {def?.double && <span className="ml-1 text-xs" title="Costs double to improve">(×2)</span>}
+                            <span className="ml-1 text-xs font-semibold text-surface-500">({def ? statAbbr(def.stat) : '?'})</span>
+                          </span>
                         </span>
-                      </span>
-                      <span className="shrink-0 tabular-nums">
-                        <span className="text-xs text-surface-500">{skill.level ?? 0} → </span>
-                        <span className="font-semibold">{base ?? '—'}</span>
-                      </span>
-                    </li>
+                      </th>
+                      <td className="text-center tabular-nums">{skill.level ?? 0}</td>
+                      <td className="text-center tabular-nums">{show(stat)}</td>
+                      <td className="text-center font-semibold tabular-nums">{base ?? dash}</td>
+                    </tr>
                   )
                 })}
-              </ul>
-            </div>
+              </tbody>
+            </table>
           ))}
         </div>
       </Section>
@@ -304,24 +375,8 @@ export function CprSheetView({ sheet, calc, onQuick, onRoll }: { sheet: CprSheet
       </Section>
 
       <Section title="Cyberware" className="lg:col-span-2">
-        {sheet.cyberware.length === 0 ? (
-          <p className="text-sm">{dash}</p>
-        ) : (
-          <>
-            <ul className="space-y-1 text-sm text-surface-900 dark:text-surface-100">
-              {sheet.cyberware.map((c, i) => (
-                <li key={i} className="flex justify-between gap-2">
-                  <span className="min-w-0 break-words">
-                    {c.name || dash}
-                    {c.notes && <span className="text-surface-500"> ({c.notes})</span>}
-                  </span>
-                  <span className="shrink-0 text-xs text-surface-500">HL {show(c.humanityLoss)}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 text-xs text-surface-500">Total Humanity loss listed: {loss}</p>
-          </>
-        )}
+        <CyberwareView sheet={sheet} />
+        {loss > 0 && <p className="mt-2 text-xs text-surface-500">Total Humanity loss listed: {loss}</p>}
       </Section>
 
       <Section title="Eddies and Improvement Points">

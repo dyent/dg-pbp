@@ -3,9 +3,14 @@
 *Phase 2b, built 2026-11-22 to 2026-11-24. Design: `11-phase2b-design.md`. Decisions:
 DECISIONS.md #38 to #44. Access: `PERMISSIONS.md`.*
 
-The **Case files** panel holds the campaign's records: **operations**, **locations**, **organisations** and
-**clues**. You use it for prep and continuity; players see the records you show them. Open it from
-**Case files** in the campaign sidebar, next to *Files*.
+> **Renamed 2026-11-30 (DECISIONS.md #58)** so it suits any game: the panel is now **Campaign Files**,
+> and the kinds are **Mission** (was Operation), **Location**, **Group** (was Organisation) and
+> **Lead** (was Clue). Only the names on screen changed; the rest of this guide still uses the old
+> names where it describes how things work.
+
+The **Campaign Files** panel holds the campaign's records: **missions**, **locations**, **groups** and
+**leads**. You use it for prep and continuity; players see the records you show them. Open it from
+**Campaign Files** in the campaign sidebar, next to *Files*.
 
 ## Adding a record (GM)
 

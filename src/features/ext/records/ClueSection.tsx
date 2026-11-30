@@ -16,7 +16,7 @@ const STATUS_CLASSES: Record<ClueStatus, string> = {
 
 export function ClueStatusBadge({ status }: { status: ClueStatus }) {
   return (
-    <span className={`${BADGE} ${STATUS_CLASSES[status]}`} title="Clue status">
+    <span className={`${BADGE} ${STATUS_CLASSES[status]}`} title="Lead status">
       {CLUE_STATUS_LABELS[status]}
     </span>
   )
@@ -80,23 +80,23 @@ export function ClueSection({ channelId, record, isGM, isArchived, onChanged }: 
   if (error) {
     return (
       <div role="alert" className="flex items-center justify-between rounded bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
-        <span>Couldn't load the clue details.</span>
+        <span>Couldn't load the lead details.</span>
         <button type="button" onClick={reload} className={BTN_SECONDARY}>
           Retry
         </button>
       </div>
     )
   }
-  if (!details) return <div className="h-16 animate-pulse rounded bg-surface-100 dark:bg-surface-700" aria-label="Loading clue details" />
+  if (!details) return <div className="h-16 animate-pulse rounded bg-surface-100 dark:bg-surface-700" aria-label="Loading lead details" />
 
   return (
-    <section aria-label="Clue" className="space-y-3 rounded-md border border-surface-200 p-3 dark:border-surface-700">
+    <section aria-label="Lead" className="space-y-3 rounded-md border border-surface-200 p-3 dark:border-surface-700">
       {/* Players (and an archived campaign) see the status badge in the header. */}
       {canManage && (
       <div className="flex flex-wrap items-center gap-2">
         <h4 className={SECTION_TITLE}>Status</h4>
           <select
-            aria-label="Clue status"
+            aria-label="Lead status"
             className={`${INPUT} w-auto py-1`}
             value={details.status}
             onChange={e => {
@@ -119,7 +119,7 @@ export function ClueSection({ channelId, record, isGM, isArchived, onChanged }: 
           details={details}
           onCancel={() => setEditingFound(false)}
           onSave={async found => {
-            if (await run(() => api.setClueFound(recordId, found), 'Saved where the clue was found.')) setEditingFound(false)
+            if (await run(() => api.setClueFound(recordId, found), 'Saved where the lead was found.')) setEditingFound(false)
           }}
         />
       ) : (
@@ -221,7 +221,7 @@ function FoundForm({
 
   return (
     <form
-      aria-label="Where the clue was found"
+      aria-label="Where the lead was found"
       className="space-y-2"
       onSubmit={e => {
         e.preventDefault()
@@ -337,7 +337,7 @@ function Checklist({ channelId, recordId, canManage }: { channelId: string; reco
           </span>
         )}
       </div>
-      <p className="text-xs text-surface-500 dark:text-surface-400">What the clue really points to. Only you see this; tick a line once the agents have worked it out.</p>
+      <p className="text-xs text-surface-500 dark:text-surface-400">What the lead really points to. Only you see this; tick a line once the players have worked it out.</p>
       {error ? (
         <div role="alert" className="flex items-center justify-between rounded bg-red-50 p-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
           <span>Couldn't load the checklist.</span>

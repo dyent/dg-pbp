@@ -216,7 +216,7 @@ describe('Record aliases and opening records', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Bloody glove' }))
     expect(await screen.findByRole('heading', { name: 'Bloody glove' })).toBeInTheDocument()
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Close case file' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close campaign files' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await waitFor(() => expect(listTaggableRecords).toHaveBeenCalledTimes(2))
   })

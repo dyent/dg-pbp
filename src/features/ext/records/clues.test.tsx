@@ -78,7 +78,7 @@ describe('ClueSection', () => {
         </OpenRecordContext.Provider>
       </ToastProvider>,
     )
-    const section = await screen.findByRole('region', { name: 'Clue' })
+    const section = await screen.findByRole('region', { name: 'Lead' })
     expect(section).toHaveTextContent('Found by Reyes at Morgue on Tue 14 Oct 1997.')
     fireEvent.click(within(section).getByRole('button', { name: 'Morgue' }))
     expect(openRecord).toHaveBeenCalledWith('r1')
@@ -89,8 +89,8 @@ describe('ClueSection', () => {
 
   it('gives players no GM controls and no checklist', async () => {
     renderClue({ isGM: false })
-    await screen.findByRole('region', { name: 'Clue' })
-    expect(screen.queryByLabelText('Clue status')).not.toBeInTheDocument()
+    await screen.findByRole('region', { name: 'Lead' })
+    expect(screen.queryByLabelText('Lead status')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit found' })).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'GM checklist' })).not.toBeInTheDocument()
     expect(api.listCluePoints).not.toHaveBeenCalled()
@@ -104,7 +104,7 @@ describe('ClueSection', () => {
 
   it('lets the GM change the status', async () => {
     const { onChanged } = renderClue()
-    fireEvent.change(await screen.findByLabelText('Clue status'), { target: { value: 'resolved' } })
+    fireEvent.change(await screen.findByLabelText('Lead status'), { target: { value: 'resolved' } })
     await waitFor(() => expect(api.setClueStatus).toHaveBeenCalledWith('r2', 'resolved'))
     await waitFor(() => expect(onChanged).toHaveBeenCalled())
     expect(await screen.findByText('Status set to Resolved.')).toBeInTheDocument()
@@ -113,7 +113,7 @@ describe('ClueSection', () => {
   it('lets the GM edit, save and clear where it was found', async () => {
     renderClue()
     fireEvent.click(await screen.findByRole('button', { name: 'Edit found' }))
-    const form = screen.getByRole('form', { name: 'Where the clue was found' })
+    const form = screen.getByRole('form', { name: 'Where the lead was found' })
     const by = within(form).getByLabelText('Found by')
     await waitFor(() => expect(by).not.toBeDisabled())
     expect(by).toHaveValue('c1')
@@ -123,10 +123,10 @@ describe('ClueSection', () => {
     fireEvent.change(within(form).getByLabelText('In-game date'), { target: { value: '1997-10-20' } })
     fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(api.setClueFound).toHaveBeenCalledWith('r2', { byId: 'c2', atId: null, day: 10154 }))
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Where the clue was found' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Where the lead was found' })).not.toBeInTheDocument())
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit found' }))
-    fireEvent.click(within(screen.getByRole('form', { name: 'Where the clue was found' })).getByRole('button', { name: 'Clear' }))
+    fireEvent.click(within(screen.getByRole('form', { name: 'Where the lead was found' })).getByRole('button', { name: 'Clear' }))
     await waitFor(() => expect(api.setClueFound).toHaveBeenLastCalledWith('r2', { byId: null, atId: null, day: null }))
   })
 
@@ -137,20 +137,20 @@ describe('ClueSection', () => {
     renderClue()
     fireEvent.click(await screen.findByRole('button', { name: 'Edit found' }))
     expect(await screen.findByText("Couldn't load the PCs and locations.")).toBeInTheDocument()
-    const form = screen.getByRole('form', { name: 'Where the clue was found' })
+    const form = screen.getByRole('form', { name: 'Where the lead was found' })
     fireEvent.change(within(form).getByLabelText('In-game date'), { target: { value: '' } })
     fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('A clue can only be found by a PC of this campaign')).toBeInTheDocument()
-    expect(screen.getByRole('form', { name: 'Where the clue was found' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Where the lead was found' })).toBeInTheDocument()
     fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByRole('form', { name: 'Where the clue was found' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Where the lead was found' })).not.toBeInTheDocument()
   })
 
   it('starts a new find with no date when there is no campaign date', async () => {
     vi.mocked(api.getClueDetails).mockResolvedValue({ status: 'unexamined', foundBy: null, foundAt: null, foundDay: null })
     renderClue()
     fireEvent.click(await screen.findByRole('button', { name: 'Edit found' }))
-    const form = screen.getByRole('form', { name: 'Where the clue was found' })
+    const form = screen.getByRole('form', { name: 'Where the lead was found' })
     // No calendar provider here, so there is no campaign date to start from.
     expect(within(form).getByLabelText('In-game date')).toHaveValue('')
   })
@@ -181,7 +181,7 @@ describe('ClueSection', () => {
     const list = await screen.findByRole('group', { name: 'GM checklist' })
     expect(await within(list).findByLabelText('Worked out: Point')).toBeDisabled()
     expect(within(list).queryByLabelText('New checklist point')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Clue status')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Lead status')).not.toBeInTheDocument()
   })
 
   it('tells the GM when the checklist is empty', async () => {

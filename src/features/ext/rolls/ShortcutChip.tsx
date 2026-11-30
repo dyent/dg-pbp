@@ -114,9 +114,13 @@ export function ShortcutChip({ href, children }: { href: string; children: React
         className="mx-0.5 inline-flex items-center rounded border border-primary-200 bg-primary-100 px-1.5 py-0.5 text-[0.9em] font-medium text-primary-800 shadow-sm hover:bg-primary-200 disabled:opacity-60 dark:border-primary-800 dark:bg-primary-900 dark:text-primary-200 dark:hover:bg-primary-800"
       >
         <svg className="mr-1 h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="4" y="4" width="16" height="16" rx="3" strokeWidth={2} />
-          <circle cx="9" cy="9" r="1.5" fill="currentColor" />
-          <circle cx="15" cy="15" r="1.5" fill="currentColor" />
+<rect x="4" y="4" width="16" height="16" rx="3" strokeWidth={2} />
+          <circle cx="9" cy="8.5" r="1.4" fill="currentColor" />
+          <circle cx="9" cy="12" r="1.4" fill="currentColor" />
+          <circle cx="9" cy="15.5" r="1.4" fill="currentColor" />
+          <circle cx="15" cy="8.5" r="1.4" fill="currentColor" />
+          <circle cx="15" cy="12" r="1.4" fill="currentColor" />
+          <circle cx="15" cy="15.5" r="1.4" fill="currentColor" />
         </svg>
         {children}
       </button>

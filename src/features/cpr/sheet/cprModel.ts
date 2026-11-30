@@ -1,4 +1,4 @@
-// cspell:words Lifepath lifepath Armorjack Cyberaudio cyberdeck Netrunner netrunner Streetslang specialisation specialisations autofire Autofire Moto Vexx
+// cspell:words Cyberaudio Cybereye Cyberarm Cyberleg Fashionware fashionware Borgware borgware Lifepath lifepath Armorjack Cyberaudio cyberdeck Netrunner netrunner Streetslang specialisation specialisations autofire Autofire Moto Vexx
 // cspell:words Rockerboy Netrunner Medtech Lawman Nomad Weaponstech Streetslang streetslang eddies Eddies Cybertech cyberware Cyberware cyberdeck
 // Cyberpunk RED character sheet: data shape, defaults, and the rules maths
 // mirrored from the database (cpr_derived) so the editor can preview values
@@ -182,7 +182,39 @@ export interface CprWeapon {
   notes: string
 }
 
+/**
+ * The sections of the paper sheet's cyberware page. Body-part sections have a
+ * foundation (e.g. the Cybereye itself, ticked when fitted) that options go
+ * into; the others are plain lists.
+ */
+export const CYBER_SECTIONS = [
+  { key: 'cyberaudio', label: 'Cyberaudio Suite', foundation: true },
+  { key: 'right_eye', label: 'Right Cybereye', foundation: true },
+  { key: 'left_eye', label: 'Left Cybereye', foundation: true },
+  { key: 'right_arm', label: 'Right Cyberarm', foundation: true },
+  { key: 'left_arm', label: 'Left Cyberarm', foundation: true },
+  { key: 'neural_link', label: 'Neural Link', foundation: true },
+  { key: 'right_leg', label: 'Right Cyberleg', foundation: true },
+  { key: 'left_leg', label: 'Left Cyberleg', foundation: true },
+  { key: 'internal', label: 'Internal Cyberware', foundation: false },
+  { key: 'external', label: 'External Cyberware', foundation: false },
+  { key: 'fashionware', label: 'Fashionware', foundation: false },
+  { key: 'borgware', label: 'Borgware', foundation: false },
+] as const
+export type CyberSection = (typeof CYBER_SECTIONS)[number]['key']
+export const FOUNDATIONS = CYBER_SECTIONS.filter(s => s.foundation).map(s => s.key) as CyberSection[]
+const SECTION_KEYS = new Set<string>(CYBER_SECTIONS.map(s => s.key))
+export const sectionLabel = (key: string) => CYBER_SECTIONS.find(s => s.key === key)?.label ?? key
+
+/** A body-part foundation: fitted or not, and the Humanity it cost. */
+export interface CyberFoundation {
+  fitted: boolean
+  humanityLoss: number | null
+}
+
 export interface Cyberware {
+  /** Which section of the sheet it belongs to (older sheets: Internal). */
+  section: CyberSection
   name: string
   notes: string
   humanityLoss: number | null
@@ -203,6 +235,8 @@ export interface CprSheet {
   armor: { head: ArmorPiece; body: ArmorPiece; notes: string }
   weapons: CprWeapon[]
   cyberware: Cyberware[]
+  /** Body-part foundations, e.g. `right_eye`; missing = not fitted. */
+  foundations: Partial<Record<CyberSection, CyberFoundation>>
   criticalInjuries: string
   addictions: string
   reputation: number | null
@@ -228,7 +262,7 @@ export interface CprNpc {
 
 export type CprData = CprSheet | CprNpc
 
-export const LIMITS = { text: 4000, number: 1_000_000, stat: 20, level: 20, rank: 10, sp: 99, hp: 999, humanity: 999, list: 30 } as const
+export const LIMITS = { text: 4000, number: 1_000_000, stat: 20, level: 20, rank: 10, sp: 99, hp: 999, humanity: 999, list: 30, cyberware: 60 } as const
 
 // ---------------------------------------------------------------------------
 // Rules maths (mirror of cpr_derived)
@@ -289,7 +323,13 @@ export function skillBase(sheet: CprSheet, skill: CprSkill): number | null {
   return (stat ?? 0) + (skill.level ?? 0)
 }
 
-export const totalHumanityLoss = (sheet: CprSheet) => sheet.cyberware.reduce((sum, c) => sum + (c.humanityLoss ?? 0), 0)
+export const totalHumanityLoss = (sheet: CprSheet) =>
+  sheet.cyberware.reduce((sum, c) => sum + (c.humanityLoss ?? 0), 0) +
+  Object.values(sheet.foundations).reduce((sum, f) => sum + (f?.fitted ? f.humanityLoss ?? 0 : 0), 0)
+
+/** The pieces of cyberware in one section, with their place in the list. */
+export const cyberwareIn = (sheet: CprSheet, section: CyberSection) =>
+  sheet.cyberware.map((c, index) => ({ c, index })).filter(({ c }) => c.section === section)
 
 // ---------------------------------------------------------------------------
 // Skills
@@ -359,6 +399,7 @@ export function newCprSheet(): CprSheet {
     armor: emptyArmor(),
     weapons: [],
     cyberware: [],
+    foundations: {},
     criticalInjuries: '',
     addictions: '',
     reputation: null,
@@ -434,7 +475,17 @@ function parseSheet(o: Obj): CprSheet {
       magazine: text(w.magazine),
       notes: text(w.notes),
     })),
-    cyberware: list(o.cyberware).map(c => ({ name: text(c.name), notes: text(c.notes), humanityLoss: num(c.humanityLoss) })),
+    cyberware: list(o.cyberware).map(c => ({
+      section: (SECTION_KEYS.has(text(c.section)) ? text(c.section) : 'internal') as CyberSection,
+      name: text(c.name),
+      notes: text(c.notes),
+      humanityLoss: num(c.humanityLoss),
+    })),
+    foundations: Object.fromEntries(
+      Object.entries(sub(o, 'foundations'))
+        .filter(([k, v]) => FOUNDATIONS.includes(k as CyberSection) && isObj(v))
+        .map(([k, v]) => [k, { fitted: (v as Obj).fitted === true, humanityLoss: num((v as Obj).humanityLoss) }]),
+    ),
     criticalInjuries: text(o.criticalInjuries),
     addictions: text(o.addictions),
     reputation: num(o.reputation),
@@ -496,7 +547,8 @@ export function validateCpr(sheet: CprData): string | null {
       if (outside(v, LIMITS.number)) return `${label} must be between 0 and ${LIMITS.number.toLocaleString('en')}.`
     }
     if (sheet.weapons.length > LIMITS.list) return `At most ${LIMITS.list} weapons.`
-    if (sheet.cyberware.length > LIMITS.list) return `At most ${LIMITS.list} pieces of cyberware.`
+    if (sheet.cyberware.length > LIMITS.cyberware) return `At most ${LIMITS.cyberware} pieces of cyberware.`
+    for (const [k, f] of Object.entries(sheet.foundations)) if (outside(f?.humanityLoss ?? null, LIMITS.humanity)) return `Humanity loss for the ${sectionLabel(k)} must be between 0 and ${LIMITS.humanity}.`
     for (const c of sheet.cyberware) if (outside(c.humanityLoss, LIMITS.humanity)) return `Humanity loss for "${c.name}" must be between 0 and ${LIMITS.humanity}.`
   }
   const tooLong = findLongText(sheet)
@@ -552,6 +604,7 @@ const PART_LABELS: Record<string, string> = {
   magazine: 'magazine',
   notes: 'notes',
   humanityLoss: 'Humanity loss',
+  section: 'section',
 }
 
 /** Changes worth showing the GM: drops a skill's internal key/specialisation and empty new values. */
@@ -579,6 +632,7 @@ export function cprPathLabel(path: string): string {
     const [key, slug = ''] = a.split(':')
     return skillLabel({ key, type: slug.replace(/-/g, ' ') })
   }
+  if (head === 'foundations' && a) return b === 'fitted' ? `${sectionLabel(a)} fitted` : `${sectionLabel(a)} Humanity loss`
   if ((head === 'weapons' || head === 'cyberware') && a !== undefined && /^\d+$/.test(a)) {
     const noun = head === 'weapons' ? 'Weapon' : 'Cyberware'
     return `${noun} ${Number(a) + 1}${b ? ` ${PART_LABELS[b] ?? b}` : ''}`

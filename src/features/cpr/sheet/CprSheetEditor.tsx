@@ -1,4 +1,4 @@
-// cspell:words Lifepath lifepath Armorjack Cyberaudio cyberdeck Netrunner netrunner Streetslang specialisation specialisations autofire Autofire Moto Vexx
+// cspell:words Cyberaudio Cybereye Cyberarm Cyberleg Fashionware fashionware Borgware borgware Lifepath lifepath Armorjack Cyberaudio cyberdeck Netrunner netrunner Streetslang specialisation specialisations autofire Autofire Moto Vexx
 // cspell:words specialisation cyberware Cyberware eddies Eddies Streetslang
 import { useId, useState, type ReactNode } from 'react'
 import { BTN_ICON, BTN_PRIMARY, BTN_SECONDARY, INPUT, LABEL } from '../../ext/characters/ui'
@@ -6,11 +6,13 @@ import { Section } from '../../dg/sheet/SheetView'
 import {
   LIMITS,
   ROLES,
+  CYBER_SECTIONS,
   STAT_KEYS,
   STAT_LABELS,
   TYPED_SKILLS,
   WEAPON_SKILLS,
   currentEmp,
+  cyberwareIn,
   groupedSkills,
   roleOf,
   sheetDerived,
@@ -52,7 +54,8 @@ function NumberInput({ value, onChange, label, max, className = 'w-16' }: {
         if (!new RegExp(`^\\d{1,${digits}}$`).test(raw)) return
         onChange(Math.min(Number(raw), max))
       }}
-      className={`${INPUT} ${className} text-right`}
+      // The shared input style is full width; number boxes take the width they're given.
+      className={`${INPUT.replace('w-full', '')} ${className} text-right`}
     />
   )
 }
@@ -331,31 +334,46 @@ export function CprSheetEditor({ sheet, saving, onCancel, onSave }: EditorProps<
           </Section>
 
           <Section title="Skills" className="lg:col-span-2">
-            <p className="mb-2 text-xs text-surface-500">Type the level (usually 0–10). The base (STAT + level) updates as you go.</p>
+            <p className="mb-2 text-xs text-surface-500">Type each LVL (usually 0–10). STAT comes from the statistics above; BASE = LVL + STAT updates as you go.</p>
             <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
               {groupedSkills(draft.skills).map(([group, skills]) => (
-                <div key={group}>
-                  <h5 className="mb-1 text-xs font-semibold text-surface-600 dark:text-surface-300">{group}</h5>
-                  <ul className="space-y-1">
+                <table key={group} className="w-full self-start text-sm">
+                  <thead>
+                    <tr className="bg-surface-800 text-xs font-semibold uppercase tracking-wide text-white dark:bg-surface-950">
+                      <th scope="col" className="rounded-l px-1.5 py-1 text-left">{group}</th>
+                      <th scope="col" className="w-12 py-1 text-center">LVL</th>
+                      <th scope="col" className="w-9 py-1 text-center">STAT</th>
+                      <th scope="col" className="w-10 rounded-r py-1 text-center">BASE</th>
+                    </tr>
+                  </thead>
+                  <tbody>
                     {skills.map(([id, skill]) => {
                       const def = skillDef(skill.key)
+                      const stat = def ? draft.stats[def.stat] : null
                       return (
-                        <li key={id} className="flex items-center gap-2 text-sm">
-                          <span className="min-w-0 flex-1 truncate text-surface-800 dark:text-surface-200" title={skillLabel(skill)}>
-                            {skillLabel(skill)}
-                            {def?.double && <span className="ml-1 text-xs">×2</span>}
-                            <span className="ml-1 text-xs text-surface-500">({def ? statAbbr(def.stat) : '?'})</span>
-                          </span>
-                          <NumberInput label={skillLabel(skill)} value={skill.level} max={LIMITS.level} className="w-12" onChange={v => update(d => { d.skills[id].level = v })} />
-                          <span className="w-6 text-right text-xs font-semibold tabular-nums text-surface-600 dark:text-surface-300" aria-label={`${skillLabel(skill)} base`}>
+                        <tr key={id} className="border-b border-surface-100 dark:border-surface-700">
+                          <th scope="row" className="py-0.5 pr-1 text-left font-normal text-surface-800 dark:text-surface-200">
+                            <span className="flex items-center gap-1">
+                              <span className="min-w-0 flex-1" title={skillLabel(skill)}>
+                                {skillLabel(skill)}
+                                {def?.double && <span className="ml-1 text-xs">(×2)</span>}
+                                <span className="ml-1 text-xs font-semibold text-surface-500">({def ? statAbbr(def.stat) : '?'})</span>
+                              </span>
+                              {def?.typed && <RemoveButton label={`Remove ${skillLabel(skill)}`} onClick={() => update(d => { delete d.skills[id] })} />}
+                            </span>
+                          </th>
+                          <td className="py-0.5 text-center">
+                            <NumberInput label={skillLabel(skill)} value={skill.level} max={LIMITS.level} className="w-11 px-1" onChange={v => update(d => { d.skills[id].level = v })} />
+                          </td>
+                          <td className="text-center tabular-nums text-surface-600 dark:text-surface-300">{stat ?? '—'}</td>
+                          <td className="text-center font-semibold tabular-nums text-surface-800 dark:text-surface-100" aria-label={`${skillLabel(skill)} base`}>
                             {skillBase(draft, skill) ?? '—'}
-                          </span>
-                          {def?.typed && <RemoveButton label={`Remove ${skillLabel(skill)}`} onClick={() => update(d => { delete d.skills[id] })} />}
-                        </li>
+                          </td>
+                        </tr>
                       )
                     })}
-                  </ul>
-                </div>
+                  </tbody>
+                </table>
               ))}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -407,21 +425,65 @@ export function CprSheetEditor({ sheet, saving, onCancel, onSave }: EditorProps<
           </Section>
 
           <Section title="Cyberware" className="lg:col-span-2">
-            <ul className="space-y-2">
-              {draft.cyberware.map((c, i) => (
-                <li key={i} className="flex flex-wrap items-center gap-2">
-                  <input aria-label={`Cyberware ${i + 1} name`} placeholder="Cyberware" value={c.name} maxLength={100} onChange={e => update(d => { d.cyberware[i].name = e.target.value })} className={`${INPUT} min-w-0 flex-1`} />
-                  <input aria-label={`Cyberware ${i + 1} notes`} placeholder="Notes" value={c.notes} maxLength={200} onChange={e => update(d => { d.cyberware[i].notes = e.target.value })} className={`${INPUT} min-w-0 flex-1`} />
-                  <span className="text-xs text-surface-600 dark:text-surface-400">HL</span>
-                  <NumberInput label={`Cyberware ${i + 1} Humanity loss`} value={c.humanityLoss} max={LIMITS.humanity} className="w-14" onChange={v => update(d => { d.cyberware[i].humanityLoss = v })} />
-                  <RemoveButton label={`Remove cyberware ${c.name || i + 1}`} onClick={() => update(d => { d.cyberware.splice(i, 1) })} />
-                </li>
-              ))}
-            </ul>
-            <button type="button" className={`${BTN_SECONDARY} mt-2`} disabled={draft.cyberware.length >= LIMITS.list} onClick={() => update(d => { d.cyberware.push({ name: '', notes: '', humanityLoss: null }) })}>
-              + Cyberware
-            </button>
-            <p className="mt-1 text-xs text-surface-500">Humanity loss is the amount actually rolled or taken. Total: {totalHumanityLoss(draft)}.</p>
+            <p className="mb-2 text-xs text-surface-500">
+              Tick a body part (e.g. a Cybereye) once it's fitted, then add its options. Humanity loss (HL) is the amount actually rolled or taken.
+              Total: {totalHumanityLoss(draft)}.
+            </p>
+            <div className="grid gap-3 xl:grid-cols-2">
+              {CYBER_SECTIONS.map(sec => {
+                const foundation = draft.foundations[sec.key]
+                const items = cyberwareIn(draft, sec.key)
+                return (
+                  <fieldset key={sec.key} className="rounded border-2 border-red-600 p-2 dark:border-red-500">
+                    <legend className="px-1 text-sm font-semibold text-surface-900 dark:text-surface-100">{sec.label}</legend>
+                    {sec.foundation && (
+                      <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+                        <label className="flex items-center gap-1.5 text-surface-700 dark:text-surface-300">
+                          <input
+                            type="checkbox"
+                            checked={!!foundation?.fitted}
+                            onChange={e => update(d => { d.foundations[sec.key] = { fitted: e.target.checked, humanityLoss: d.foundations[sec.key]?.humanityLoss ?? null } })}
+                          />
+                          Fitted
+                        </label>
+                        {foundation?.fitted && (
+                          <>
+                            <span className="text-xs text-surface-600 dark:text-surface-400">HL</span>
+                            <NumberInput
+                              label={`${sec.label} Humanity loss`}
+                              value={foundation.humanityLoss}
+                              max={LIMITS.humanity}
+                              className="w-14"
+                              onChange={v => update(d => { d.foundations[sec.key] = { fitted: true, humanityLoss: v } })}
+                            />
+                          </>
+                        )}
+                      </div>
+                    )}
+                    <ul className="space-y-1.5">
+                      {items.map(({ c, index }) => (
+                        <li key={index} className="flex flex-wrap items-center gap-1.5">
+                          <input aria-label={`${sec.label} ${c.name || 'item'} name`} placeholder={sec.foundation ? 'Option' : 'Cyberware'} value={c.name} maxLength={100} onChange={e => update(d => { d.cyberware[index].name = e.target.value })} className={`${INPUT} min-w-[8rem] flex-[2]`} />
+                          <input aria-label={`${sec.label} ${c.name || 'item'} data`} placeholder="Data" value={c.notes} maxLength={200} onChange={e => update(d => { d.cyberware[index].notes = e.target.value })} className={`${INPUT} min-w-0 flex-1`} />
+                          <span className="text-xs text-surface-600 dark:text-surface-400">HL</span>
+                          <NumberInput label={`${sec.label} ${c.name || 'item'} Humanity loss`} value={c.humanityLoss} max={LIMITS.humanity} className="w-12 px-1" onChange={v => update(d => { d.cyberware[index].humanityLoss = v })} />
+                          <RemoveButton label={`Remove ${c.name || 'item'} from ${sec.label}`} onClick={() => update(d => { d.cyberware.splice(index, 1) })} />
+                        </li>
+                      ))}
+                    </ul>
+                    <button
+                      type="button"
+                      className={`${BTN_SECONDARY} mt-2`}
+                      aria-label={`Add to ${sec.label}`}
+                      disabled={draft.cyberware.length >= LIMITS.cyberware}
+                      onClick={() => update(d => { d.cyberware.push({ section: sec.key, name: '', notes: '', humanityLoss: null }) })}
+                    >
+                      {sec.foundation ? '+ Option' : '+ Add'}
+                    </button>
+                  </fieldset>
+                )
+              })}
+            </div>
           </Section>
 
           <Section title="Eddies and Improvement Points">

@@ -89,7 +89,7 @@ export function CaseFilePanel({ channelId, isGM, isArchived, myUserId, players, 
               </button>
             )}
             <h2 id="ext-case-file-title" className="text-lg font-bold text-surface-900 dark:text-surface-100">
-              Case files
+              Campaign Files
             </h2>
           </div>
           <button
@@ -97,7 +97,7 @@ export function CaseFilePanel({ channelId, isGM, isArchived, myUserId, players, 
             onClick={onClose}
             disabled={busy}
             className="p-1 text-surface-400 hover:text-surface-600 disabled:opacity-30 dark:hover:text-surface-200"
-            aria-label="Close case file"
+            aria-label="Close campaign files"
             title={busy ? 'Save or cancel first' : undefined}
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -108,7 +108,7 @@ export function CaseFilePanel({ channelId, isGM, isArchived, myUserId, players, 
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 pt-3">
           {isGM && (
-            <div role="group" aria-label="Case files section" className="mb-3 flex gap-1">
+            <div role="group" aria-label="Campaign Files section" className="mb-3 flex gap-1">
               {(['records', 'sources'] as const).map(t => (
                 <button
                   key={t}
@@ -135,13 +135,13 @@ export function CaseFilePanel({ channelId, isGM, isArchived, myUserId, players, 
             <SourcesView channelId={channelId} isArchived={isArchived} />
           ) : error ? (
             <div role="alert" className="flex items-center justify-between rounded bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
-              <span>Couldn't load the case file.</span>
+              <span>Couldn't load the campaign files.</span>
               <button type="button" onClick={reload} className={BTN_SECONDARY}>
                 Retry
               </button>
             </div>
           ) : loading ? (
-            <div className="animate-pulse space-y-3 py-2" aria-label="Loading case file">
+            <div className="animate-pulse space-y-3 py-2" aria-label="Loading campaign files">
               <div className="h-10 rounded bg-surface-200 dark:bg-surface-700" />
               <div className="h-10 rounded bg-surface-200 dark:bg-surface-700" />
             </div>
@@ -160,8 +160,8 @@ export function CaseFilePanel({ channelId, isGM, isArchived, myUserId, players, 
                   {records.length === 0 ? (
                     <p className="py-6 text-center text-sm text-surface-500 dark:text-surface-400">
                       {isGM
-                        ? 'No records yet. Add the operations, locations, organisations and clues of your campaign.'
-                        : 'Nothing has been added to your case file yet.'}
+                        ? 'No records yet. Add the missions, locations, groups and leads of your campaign.'
+                        : 'Nothing has been added to your campaign files yet.'}
                     </p>
                   ) : groups.length === 0 ? (
                     <p className="py-6 text-center text-sm text-surface-500 dark:text-surface-400">No records match.</p>
@@ -260,8 +260,8 @@ function Filters({
       <input
         type="search"
         className={INPUT}
-        placeholder="Search the case file"
-        aria-label="Search the case file"
+        placeholder="Search the campaign files"
+        aria-label="Search the campaign files"
         value={filter.search}
         onChange={e => onChange({ ...filter, search: e.target.value })}
       />
@@ -298,11 +298,11 @@ function Filters({
       {hasClues && (
         <select
           className={INPUT}
-          aria-label="Show clue status"
+          aria-label="Show lead status"
           value={filter.status ?? 'all'}
           onChange={e => onChange({ ...filter, status: e.target.value as ClueStatus | 'all' })}
         >
-          <option value="all">Any clue status</option>
+          <option value="all">Any lead status</option>
           {CLUE_STATUSES.map(s => (
             <option key={s} value={s}>
               {CLUE_STATUS_LABELS[s]} clues

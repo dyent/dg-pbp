@@ -110,7 +110,7 @@ describe('LinksSection', () => {
     await waitFor(() => expect(pick).not.toBeDisabled())
     // The subject itself is not offered; PCs come first.
     const options = within(pick).getAllByRole('option').map(o => o.textContent)
-    expect(options).toEqual(['Choose…', 'Reyes · PC', 'Bloody glove · Clue', 'Morgue · Location'])
+    expect(options).toEqual(['Choose…', 'Reyes · PC', 'Bloody glove · Lead', 'Morgue · Location'])
 
     fireEvent.click(within(form).getByRole('button', { name: 'Add link' }))
     expect(await within(form).findByText('Choose what to link to.')).toBeInTheDocument()

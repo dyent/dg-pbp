@@ -9,11 +9,11 @@ export const SUGGESTION_KINDS = ['operation', 'npc', 'location', 'organisation',
 export type SuggestionKind = (typeof SUGGESTION_KINDS)[number]
 
 export const SUGGESTION_KIND_PLURALS: Record<SuggestionKind, string> = {
-  operation: 'Operations',
+  operation: 'Missions',
   npc: 'NPCs',
   location: 'Locations',
-  organisation: 'Organisations',
-  clue: 'Clues',
+  organisation: 'Groups',
+  clue: 'Leads',
   link: 'Links',
   handout: 'Handouts',
 }

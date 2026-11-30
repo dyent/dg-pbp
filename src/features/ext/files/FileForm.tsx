@@ -111,7 +111,7 @@ export function FileForm({ mode, initial, folders, players, onSave, onCancel }: 
           value={details.folder}
           maxLength={60}
           list={`${id}-folders`}
-          placeholder="e.g. Case files"
+          placeholder="e.g. Handouts"
           onChange={e => set({ folder: e.target.value })}
         />
         <datalist id={`${id}-folders`}>

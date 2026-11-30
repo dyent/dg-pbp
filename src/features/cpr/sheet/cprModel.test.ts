@@ -1,11 +1,13 @@
-// cspell:words Lifepath lifepath Armorjack Cyberaudio cyberdeck Netrunner netrunner Streetslang specialisation specialisations autofire Autofire Moto Vexx
+// cspell:words Cyberaudio Cybereye Cyberarm Cyberleg Fashionware fashionware Borgware borgware Lifepath lifepath Armorjack Cyberaudio cyberdeck Netrunner netrunner Streetslang specialisation specialisations autofire Autofire Moto Vexx
 // cspell:words Streetslang streetslang cyberware Cyberware eddies Eddies
 import { describe, expect, it } from 'vitest'
 import {
+  CYBER_SECTIONS,
   SKILLS,
   cprDerived,
   cprPathLabel,
   currentEmp,
+  cyberwareIn,
   groupedSkills,
   isMeaningfulCprChange,
   newCprNpc,
@@ -133,8 +135,9 @@ describe('validation', () => {
       [s => { s.skills['science:'] = { key: 'science', type: ' ', level: 1 } }, 'Science needs a specialisation.'],
       [s => { s.eddies = 1_000_001 }, 'Eddies must be between 0 and 1,000,000.'],
       [s => { s.weapons = Array.from({ length: 31 }, () => ({ name: '', skill: '', damage: '', rof: '', magazine: '', notes: '' })) }, 'At most 30 weapons.'],
-      [s => { s.cyberware = Array.from({ length: 31 }, () => ({ name: '', notes: '', humanityLoss: null })) }, 'At most 30 pieces of cyberware.'],
-      [s => { s.cyberware = [{ name: 'Arm', notes: '', humanityLoss: 1000 }] }, 'Humanity loss for "Arm" must be between 0 and 999.'],
+      [s => { s.cyberware = Array.from({ length: 61 }, () => ({ section: 'internal' as const, name: '', notes: '', humanityLoss: null })) }, 'At most 60 pieces of cyberware.'],
+      [s => { s.foundations = { left_eye: { fitted: true, humanityLoss: 1000 } } }, 'Humanity loss for the Left Cybereye must be between 0 and 999.'],
+      [s => { s.cyberware = [{ section: 'external', name: 'Arm', notes: '', humanityLoss: 1000 }] }, 'Humanity loss for "Arm" must be between 0 and 999.'],
       [s => { s.lifepath = 'x'.repeat(4001) }, 'Lifepath is too long (4000 characters maximum).'],
       [s => { s.weapons = [{ name: 'x'.repeat(4001), skill: '', damage: '', rof: '', magazine: '', notes: '' }] }, 'Weapons is too long (4000 characters maximum).'],
     ]
@@ -171,5 +174,29 @@ describe('change-log labels', () => {
     expect(isMeaningfulCprChange({ path: 'format', from: null, to: 'cpr' })).toBe(false)
     expect(isMeaningfulCprChange({ path: 'weapons.0.notes', from: null, to: '' })).toBe(false)
     expect(isMeaningfulCprChange({ path: 'hp.current', from: '45', to: '30' })).toBe(true)
+  })
+})
+
+describe('cyberware sections', () => {
+  it('puts older cyberware under Internal and reads fitted body parts', () => {
+    const sheet = parseCpr(
+      {
+        format: 'cpr',
+        cyberware: [{ name: 'Old', humanityLoss: 2 }, { section: 'right_eye', name: 'Low Light', humanityLoss: 1 }, { section: 'nowhere', name: 'Odd' }],
+        foundations: { right_eye: { fitted: true, humanityLoss: 6 }, left_eye: { fitted: false, humanityLoss: 9 }, bogus: { fitted: true }, right_arm: 'x' },
+      },
+      'cpr',
+    ) as CprSheet
+    expect(sheet.cyberware.map(c => c.section)).toEqual(['internal', 'right_eye', 'internal'])
+    expect(sheet.foundations).toEqual({ right_eye: { fitted: true, humanityLoss: 6 }, left_eye: { fitted: false, humanityLoss: 9 } })
+    expect(totalHumanityLoss(sheet)).toBe(9)
+    expect(cyberwareIn(sheet, 'right_eye')).toEqual([{ c: sheet.cyberware[1], index: 1 }])
+    expect(CYBER_SECTIONS).toHaveLength(12)
+  })
+
+  it('labels foundation changes in the history', () => {
+    expect(cprPathLabel('foundations.right_eye.fitted')).toBe('Right Cybereye fitted')
+    expect(cprPathLabel('foundations.neural_link.humanityLoss')).toBe('Neural Link Humanity loss')
+    expect(cprPathLabel('cyberware.0.section')).toBe('Cyberware 1 section')
   })
 })

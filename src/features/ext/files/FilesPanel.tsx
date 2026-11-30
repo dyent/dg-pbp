@@ -168,7 +168,7 @@ export function FilesPanel({ channelId, isGM, isArchived, players, nameOf, onClo
                 <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
                   {files.length === 0 ? (
                     <p className="py-6 text-center text-sm text-surface-500 dark:text-surface-400">
-                      {isGM ? 'No files yet. Add handouts, case files or maps here.' : 'No files have been shared with you yet.'}
+                      {isGM ? 'No files yet. Add handouts, documents or maps here.' : 'No files have been shared with you yet.'}
                     </p>
                   ) : groups.length === 0 ? (
                     <p className="py-6 text-center text-sm text-surface-500 dark:text-surface-400">No files match your search.</p>

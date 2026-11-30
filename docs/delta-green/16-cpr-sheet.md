@@ -23,12 +23,19 @@ GM-only; archived campaigns are read-only.
 - **Add stats** on an NPC starts a short stat block: statistics, HP, armour, and free text for
   skills, weapons, cyberware and notes.
 - **Edit sheet** → change anything → **Save** (or **Cancel**).
-- **Skills** are grouped by category. Type the *level*; the sheet shows the **base** (STAT +
+- **Skills** are grouped by category in tables with **LVL / STAT / BASE** columns, like the paper
+  sheet. Type the LVL; STAT comes from the statistics and BASE (STAT +
   level), which is what you add to a d10. Skills marked **×2** cost double to improve.
 - Skills with a specialisation (Language, Local Expert, Science, Martial Arts, Play Instrument):
   choose the skill, type the specialisation (e.g. *Spanish*) and **+ Add skill**.
 - **Weapons** pick their skill from a list, so the sheet shows the weapon's base.
-- **Cyberware** records the Humanity loss actually taken. In the editor, **Set to … − cyberware**
+- **Cyberware** follows the paper sheet's sections. Body parts (Cyberaudio Suite, Right/Left
+  Cybereye, Right/Left Cyberarm, Neural Link, Right/Left Cyberleg) have a **Fitted** box and the
+  Humanity loss of the part itself, then **+ Option** rows. Internal, External, Fashionware and
+  Borgware are lists (**+ Add**). Each row has a name, its **Data** and the Humanity loss actually
+  taken; the view shows only the sections in use. Cyberware saved before the sections existed
+  appears under *Internal Cyberware*: move it by adding it to the right section and removing the old
+  row. In the editor, **Set to … − cyberware**
   sets Humanity to the maximum minus the total.
 
 ## Quick changes without the editor
@@ -112,4 +119,4 @@ Capitals don't matter. Text in `code` stays plain. Dice like `3d6` still work; u
 | `src/features/ext/systems/SystemSheet.tsx` | Picks the Delta Green or Cyberpunk RED sheet for the campaign |
 
 <!-- cspell:locale en-GB,en -->
-<!-- cspell:words Streetslang cyberware Cyberware cyberdeck Netrunner -->
+<!-- cspell:words Streetslang cyberware Cyberware cyberdeck Netrunner Cyberaudio Cybereye Cyberarm Cyberleg Fashionware Borgware -->

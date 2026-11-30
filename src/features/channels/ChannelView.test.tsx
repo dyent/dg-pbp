@@ -1953,7 +1953,7 @@ describe('ChannelView search functionality', () => {
     expect(items).toEqual([
       'Characters', // FORK-EXT: characters panel entry
       'Files', // FORK-EXT: campaign files entry
-      'Case files', // FORK-EXT: campaign records entry
+      'Campaign Files', // FORK-EXT: campaign records entry
       'Clocks', // FORK-EXT: clocks entry
       'Map',
       'Rolls',
