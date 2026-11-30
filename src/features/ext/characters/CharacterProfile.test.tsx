@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ToastProvider } from '../../../contexts/ToastContext'
+import { CampaignSystemProvider } from '../systems/campaignSystemContext'
 import { CharacterProfile, profileTabs, viewColumns } from './CharacterProfile'
 import { useCharacterProfile } from './useCharacterProfile'
 import type { CharacterField, CharacterSummary } from './characterModel'
@@ -67,7 +68,7 @@ function actionsMock(overrides: Partial<CharacterActions> = {}): CharacterAction
   }
 }
 
-function setup(props: Partial<React.ComponentProps<typeof CharacterProfile>> = {}, data: Partial<ReturnType<typeof useCharacterProfile>> = {}) {
+function setup(props: Partial<React.ComponentProps<typeof CharacterProfile>> = {}, data: Partial<ReturnType<typeof useCharacterProfile>> = {}, system = 'delta_green') {
   vi.mocked(useCharacterProfile).mockReturnValue({ fields, events: [], loading: false, error: null, reload, ...data })
   const all = {
     channelId: 'ch1',
@@ -85,7 +86,9 @@ function setup(props: Partial<React.ComponentProps<typeof CharacterProfile>> = {
   }
   render(
     <ToastProvider>
-      <CharacterProfile {...all} />
+      <CampaignSystemProvider system={system}>
+        <CharacterProfile {...all} />
+      </CampaignSystemProvider>
     </ToastProvider>,
   )
   return all
@@ -110,10 +113,20 @@ describe('profileTabs', () => {
     expect(profileTabs({ ...pc, isMine: false, inPlay: false }, false)).toEqual(['profile', 'sheet', 'activity'])
     expect(profileTabs({ ...pc, kind: 'npc', isMine: false }, false)).toEqual(['profile', 'activity'])
   })
+
+  it('gives no sheet tab when the campaign system has no sheet', () => {
+    expect(profileTabs(pc, true, false)).toEqual(['profile', 'activity'])
+  })
 })
 
 describe('CharacterProfile', () => {
   beforeEach(() => vi.clearAllMocks())
+
+  it('has no sheet tab in a campaign whose system has no sheet', () => {
+    setup({ isGM: true }, {}, 'none')
+    expect(screen.queryByRole('tab', { name: 'Sheet' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Activity' })).toBeInTheDocument()
+  })
 
   it('shows the sheet tab and locks the panel while the sheet is edited', async () => {
     const props = setup({ isGM: true })

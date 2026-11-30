@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ToastProvider } from '../../../contexts/ToastContext'
 import { PostAuthorshipContext } from '../../ext/authorship/authorshipContext'
 import { useCharacterList } from '../../ext/characters/useCharacterList'
+import { CampaignSystemProvider } from '../../ext/systems/campaignSystemContext'
 import { CharacterSheet } from './CharacterSheet'
 import { MySheetButton } from './MySheetButton'
 import { useSheet } from './useSheet'
@@ -247,14 +248,16 @@ function mockList(characters: CharacterSummary[], overrides: Partial<ReturnType<
   vi.mocked(useCharacterList).mockReturnValue({ characters, tags: [], loading: false, error: null, reload, ...overrides })
 }
 
-function renderButton(props: Partial<React.ComponentProps<typeof MySheetButton>> = {}, postingAs: string | null = null) {
+function renderButton(props: Partial<React.ComponentProps<typeof MySheetButton>> = {}, postingAs: string | null = null, system = 'delta_green') {
   const lookup = (userId: string | null | undefined) =>
     postingAs && userId === 'u1' ? { characterId: postingAs, name: 'x', portraitUrl: null } : null
   render(
     <ToastProvider>
-      <PostAuthorshipContext.Provider value={lookup}>
-        <MySheetButton channelId="ch1" myUserId="u1" isGM={false} isArchived={false} {...props} />
-      </PostAuthorshipContext.Provider>
+      <CampaignSystemProvider system={system}>
+        <PostAuthorshipContext.Provider value={lookup}>
+          <MySheetButton channelId="ch1" myUserId="u1" isGM={false} isArchived={false} {...props} />
+        </PostAuthorshipContext.Provider>
+      </CampaignSystemProvider>
     </ToastProvider>,
   )
 }
@@ -265,10 +268,12 @@ describe('MySheetButton', () => {
     mockSheet({ row: agentRow })
   })
 
-  it('is hidden for the GM and signed-out users', () => {
+  it('is hidden for the GM, signed-out users and campaigns without a sheet', () => {
     renderButton({ isGM: true })
     expect(screen.queryByRole('button', { name: 'My sheet' })).not.toBeInTheDocument()
     renderButton({ myUserId: undefined })
+    expect(screen.queryByRole('button', { name: 'My sheet' })).not.toBeInTheDocument()
+    renderButton({}, null, 'none')
     expect(screen.queryByRole('button', { name: 'My sheet' })).not.toBeInTheDocument()
   })
 

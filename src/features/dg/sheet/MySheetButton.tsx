@@ -5,6 +5,8 @@ import { useFocusTrap } from '../../../hooks/useFocusTrap'
 import { useAuthorLookup } from '../../ext/authorship/authorshipContext'
 import { useCharacterList } from '../../ext/characters/useCharacterList'
 import { BTN_SECONDARY } from '../../ext/characters/ui'
+import { useCampaignSystem } from '../../ext/systems/campaignSystemContext'
+import { sheetSystemFor } from '../../ext/systems/systems'
 import { CharacterSheet } from './CharacterSheet'
 
 interface MySheetButtonProps {
@@ -17,11 +19,12 @@ interface MySheetButtonProps {
 /**
  * Fork hook point (FORK-EXT in ChannelView's header): "My sheet" opens the
  * player's own character sheets from anywhere in the campaign. The GM uses the
- * Characters panel instead.
+ * Characters panel instead. Hidden when the campaign's game system has no sheet.
  */
 export function MySheetButton({ channelId, myUserId, isGM, isArchived }: MySheetButtonProps) {
   const [open, setOpen] = useState(false)
-  if (isGM || !myUserId) return null
+  const hasSheet = sheetSystemFor(useCampaignSystem()) !== null
+  if (isGM || !myUserId || !hasSheet) return null
   return (
     <>
       <button

@@ -11,6 +11,7 @@ import { CaseFileEntry } from '../ext/records/CaseFileEntry' // FORK-EXT: campai
 import { InGameCalendarProvider } from '../ext/calendar/calendarContext' // FORK-EXT: in-game calendar
 import { NpcTagProvider } from '../ext/npcTags/npcTagContext' // FORK-EXT: inline NPC tags
 import { InGameDateBar } from '../ext/calendar/InGameDateBar' // FORK-EXT: in-game calendar
+import { CampaignSystemProvider } from '../ext/systems/campaignSystemContext' // FORK-EXT: game system for our panels
 import { ChannelSettings } from './ChannelSettings'
 import { ChannelStatusBar } from './ChannelStatusBar'
 import { MemberList } from './MemberList'
@@ -641,6 +642,8 @@ export function ChannelView() {
   return (
     // FORK-EXT: makes "which character wrote this?" available to chat and roll history.
     <PostAuthorshipProvider channelId={channel.id} playerNames={playerNames}>
+    {/* FORK-EXT: the game system decides which character sheet our panels show */}
+    <CampaignSystemProvider system={channel.game_system}>
     {/* FORK-EXT: in-game dates for the header bar and chat dividers */}
     <InGameCalendarProvider channelId={channel.id}>
     {/* FORK-EXT: NPC names and portraits for tags in posts and the composer */}
@@ -729,7 +732,7 @@ export function ChannelView() {
               </svg>
               <span className="hidden sm:inline">Whispers</span>
             </button>
-            {/* FORK-EXT: players' own Delta Green sheets */}
+            {/* FORK-EXT: players' own character sheets */}
             <MySheetButton channelId={channel.id} myUserId={user?.id} isGM={isGM} isArchived={channel.is_archived} />
             {/* Mobile Sidebar Toggle. A GM with pending applications gets the
                 same count badge the Settings row carries, so the queue is
@@ -1332,6 +1335,7 @@ export function ChannelView() {
     </div>
     </NpcTagProvider>
     </InGameCalendarProvider>
+    </CampaignSystemProvider>
     </PostAuthorshipProvider>
   )
 }

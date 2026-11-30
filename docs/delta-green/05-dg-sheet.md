@@ -6,6 +6,9 @@ Access: `PERMISSIONS.md`.*
 
 ## Where to find it
 
+The sheet appears only in campaigns whose game system is **Delta Green** (campaign **Settings → Game
+System**; DECISIONS.md #53). In other campaigns there is no *My sheet* button and no *Sheet* tab.
+
 - **Players:** **My sheet** in the campaign header (the page icon next to Whispers). It opens on
   the character you're posting as; with more than one PC, tabs switch between them. Retired PCs
   are read-only.

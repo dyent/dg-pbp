@@ -1,4 +1,5 @@
 import shadowdark from './shadowdark.json'
+import { EXT_GAME_SYSTEMS } from '../features/ext/systems/systems' // FORK-EXT: Delta Green, Cyberpunk RED
 
 export interface GameSystem {
   id: string
@@ -12,6 +13,7 @@ export interface GameSystem {
 
 export const GAME_SYSTEMS: Record<string, GameSystem> = {
   [shadowdark.id]: shadowdark,
+  ...EXT_GAME_SYSTEMS, // FORK-EXT: Delta Green, Cyberpunk RED
 }
 
 export const GAME_SYSTEM_OPTIONS = [

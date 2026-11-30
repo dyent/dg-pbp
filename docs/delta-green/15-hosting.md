@@ -116,7 +116,8 @@ fails, tell Claude its name; the log never shows the secrets.
    ```
 
 3. In the app's **Admin** page, switch on **image uploads** (needed for Post in chat and
-   portraits) and check the **AI monthly cap**.
+   portraits). The **AI monthly cap** (default US$5) is inside a campaign: **Case file →
+   Sources (GM only)**, in the AI box at the top, next to *Test the connection*.
 4. Create the campaign, upload your sources and handouts again, and invite the players (as Google
    test users first, step B2).
 

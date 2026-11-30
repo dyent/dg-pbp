@@ -56,10 +56,10 @@ Do **not** follow from AGENTS.md:
 
 | What | Where / how |
 |---|---|
-| Our tables, RPCs | Schema `public`, prefixed **`ext_`** for generic fork features (characters, posting, activity, campaign records) and **`dg_`** only for Delta Green-specific rules (Sanity, Bonds…). Internal helpers use a double underscore (`ext__…`) and get no API grants. Reference upstream tables by FK; don't alter them |
+| Our tables, RPCs | Schema `public`, prefixed **`ext_`** for generic fork features (characters, posting, activity, campaign records), **`dg_`** only for Delta Green-specific rules (Sanity, Bonds…), **`cpr_`** only for Cyberpunk RED rules. Internal helpers use a double underscore (`ext__…`) and get no API grants. Reference upstream tables by FK; don't alter them |
 | Our migrations | `supabase/migrations/<timestamp>_ext_<name>.sql` (or `_dg_`); log each one in `docs/delta-green/MIGRATIONS.md` |
 | Our DB tests | `supabase/tests/<timestamp>_ext_<name>.sql` (or `_dg_`) |
-| Our frontend | `src/features/ext/` (generic), `src/features/dg/` (Delta Green-specific, later) |
+| Our frontend | `src/features/ext/` (generic), `src/features/dg/` (Delta Green), `src/features/cpr/` (Cyberpunk RED) |
 | Our Edge Functions | `supabase/functions/ext-*` (AI: `ext-ai-*`) |
 | Our docs | `docs/delta-green/` |
 | Edits to upstream files | Minimal hook points only, marked with a `// FORK-EXT:` comment (or `-- FORK-EXT:` in SQL). List them in `docs/delta-green/UPSTREAM-TOUCHPOINTS.md` |

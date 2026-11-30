@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useToast } from '../../../contexts/ToastContext'
 import { CharacterSheet } from '../../dg/sheet/CharacterSheet'
+import { useCampaignSystem } from '../systems/campaignSystemContext'
+import { sheetSystemFor } from '../systems/systems'
 import { HiddenBadge, Portrait, RoleBadge, StatusBadge } from './CharacterBadges'
 import { CharacterActivity } from '../activity/CharacterActivity'
 import { GmControls, type PlayerOption } from './GmControls'
@@ -46,11 +48,12 @@ const TAB_LABELS: Record<ProfileTab, (c: CharacterSummary) => string> = {
 }
 
 /**
- * Tabs this viewer gets. The sheet (Delta Green, step 4c) is Owner-level for
- * PCs and GM-only for NPCs, so others only get the tab once a PC is out of play.
+ * Tabs this viewer gets. The sheet is Owner-level for PCs and GM-only for NPCs,
+ * so others only get the tab once a PC is out of play. Campaigns whose game
+ * system has no sheet get no sheet tab.
  */
-export function profileTabs(character: CharacterSummary, isGM: boolean): ProfileTab[] {
-  const sheetVisible = isGM || (character.kind === 'pc' && (character.isMine || !character.inPlay))
+export function profileTabs(character: CharacterSummary, isGM: boolean, hasSheet = true): ProfileTab[] {
+  const sheetVisible = hasSheet && (isGM || (character.kind === 'pc' && (character.isMine || !character.inPlay)))
   return sheetVisible ? ['profile', 'sheet', 'activity'] : ['profile', 'activity']
 }
 
@@ -94,7 +97,8 @@ export function CharacterProfile({
   const [saving, setSaving] = useState(false)
 
   const canEdit = !isArchived && (isGM || (character.isMine && character.kind === 'pc' && character.inPlay))
-  const tabs = profileTabs(character, isGM)
+  const hasSheet = sheetSystemFor(useCampaignSystem()) !== null
+  const tabs = profileTabs(character, isGM, hasSheet)
 
   useEffect(() => {
     onEditingChange(editing || sheetEditing)
