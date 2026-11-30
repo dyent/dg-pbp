@@ -12,6 +12,8 @@ import { InGameCalendarProvider } from '../ext/calendar/calendarContext' // FORK
 import { NpcTagProvider } from '../ext/npcTags/npcTagContext' // FORK-EXT: inline NPC tags
 import { InGameDateBar } from '../ext/calendar/InGameDateBar' // FORK-EXT: in-game calendar
 import { CampaignSystemProvider } from '../ext/systems/campaignSystemContext' // FORK-EXT: game system for our panels
+import { ClocksProvider } from '../ext/clocks/clocksContext' // FORK-EXT: clocks
+import { ClocksEntry } from '../ext/clocks/ClocksEntry' // FORK-EXT: clocks
 import { ChannelSettings } from './ChannelSettings'
 import { ChannelStatusBar } from './ChannelStatusBar'
 import { MemberList } from './MemberList'
@@ -242,6 +244,8 @@ export function ChannelView() {
   const composerRef = useRef<MessageComposerHandle>(null)
   // FORK-EXT: "Post in chat" from Files / Case files puts a picture in the message box (GM, live campaign).
   const insertFromFork = isGM && !channel?.is_archived ? (paths: string[]) => { setShowMobileSidebar(false); composerRef.current?.insertImages(paths) } : undefined
+  // FORK-EXT: "Post in chat" from Clocks sends a line to the open room (GM, live campaign).
+  const postFromFork = isGM && !channel?.is_archived ? (text: string) => { setShowMobileSidebar(false); return sendMessage({ content: text, type: 'regular' }) } : undefined
 
   // A reply target and a search highlight belong to the room they were picked
   // in. Clearing them in an effect would leave one render with the previous
@@ -644,6 +648,8 @@ export function ChannelView() {
     <PostAuthorshipProvider channelId={channel.id} playerNames={playerNames}>
     {/* FORK-EXT: game system (which sheet) and open room (where sheet rolls go) for our panels */}
     <CampaignSystemProvider system={channel.game_system} roomId={subId ?? null}>
+    {/* FORK-EXT: clocks for the Clocks panel and clocks posted in the chat */}
+    <ClocksProvider channelId={channel.id}>
     {/* FORK-EXT: in-game dates for the header bar and chat dividers */}
     <InGameCalendarProvider channelId={channel.id}>
     {/* FORK-EXT: NPC names and portraits for tags in posts and the composer */}
@@ -1028,6 +1034,8 @@ export function ChannelView() {
             <FilesEntry channelId={channel.id} isGM={isGM} isArchived={channel.is_archived} gmId={channel.gm_id} myUserId={user?.id} members={members} className={SIDEBAR_MENU_ITEM} onInsertImages={insertFromFork} />
             {/* FORK-EXT: campaign records (operations, locations, groups, clues) */}
             <CaseFileEntry channelId={channel.id} isGM={isGM} isArchived={channel.is_archived} gmId={channel.gm_id} myUserId={user?.id} members={members} className={SIDEBAR_MENU_ITEM} onInsertImages={insertFromFork} />
+            {/* FORK-EXT: clocks (progress and countdown clocks) */}
+            <ClocksEntry channelId={channel.id} isGM={isGM} isArchived={channel.is_archived} className={SIDEBAR_MENU_ITEM} onPostToChat={postFromFork} />
             {channel.map_url && (
               <a
                 href={channel.map_url}
@@ -1335,6 +1343,7 @@ export function ChannelView() {
     </div>
     </NpcTagProvider>
     </InGameCalendarProvider>
+    </ClocksProvider>
     </CampaignSystemProvider>
     </PostAuthorshipProvider>
   )

@@ -55,6 +55,8 @@ revealed (fixed 2026-11-23, `*_ext_fix_unowned_pc_visibility.sql`).
 | Add history notes | Yes | No | No | No |
 | Create / edit a PC's sheet; quick HP / WP / SAN (`dg_set_pool`) or HP / Luck / Humanity / armour SP (`cpr_set_value`) | Yes | Yes (PC in play) | No | No |
 | NPC stat block; remove any sheet | Yes | No | No | No |
+| Clocks: see | All | Shared (*Everyone*) clocks | Shared clocks | No |
+| Clocks: add, tick, edit, remove, post in chat | Yes | No | No | No |
 | Roll from a sheet (`dg_roll`, `cpr_roll`), posted in a room they can see | Yes (any sheet; may roll secretly) | Yes (own PC in play; never secretly) | No | No |
 
 Every field addition, edit (old and new text), removal and visibility change is logged as a GM-only

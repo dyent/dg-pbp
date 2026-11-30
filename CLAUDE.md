@@ -61,6 +61,7 @@ Do **not** follow from AGENTS.md:
 | Our DB tests | `supabase/tests/<timestamp>_ext_<name>.sql` (or `_dg_`) |
 | Our frontend | `src/features/ext/` (generic), `src/features/dg/` (Delta Green), `src/features/cpr/` (Cyberpunk RED) |
 | Our Edge Functions | `supabase/functions/ext-*` (AI: `ext-ai-*`) |
+| Our static files | `public/ext-*` (e.g. `public/ext-clocks/`, the owner's clock pictures) |
 | Our docs | `docs/delta-green/` |
 | Edits to upstream files | Minimal hook points only, marked with a `// FORK-EXT:` comment (or `-- FORK-EXT:` in SQL). List them in `docs/delta-green/UPSTREAM-TOUCHPOINTS.md` |
 | App display name | `VITE_APP_NAME` (default "Role by Post"); locally in gitignored `.env.development.local` so tests keep the default. Read via `APP_NAME` in `src/features/ext/branding.ts`. Upstream credit (About/legal pages) stays "Role by Post" |
@@ -112,7 +113,7 @@ Upstream's suite originally had 12 Windows-only failures. We fixed them with sma
 test edits (listed in `docs/delta-green/UPSTREAM-TOUCHPOINTS.md`). The baseline is now **fully
 green**:
 
-- `npm run test:coverage`: 4,103 passed, 11 skipped after chat roll shortcuts (#56)
+- `npm run test:coverage`: 4,113 passed, 11 skipped after Clocks (#57)
   (`scripts/usage-report/run.test.ts`, skipped on Windows only), ~96% line coverage. Thresholds:
   80% lines/functions/statements, 81% branches.
 - `npx supabase test db`: 958 database tests pass.
@@ -140,7 +141,7 @@ local auth admin API.
 **Database tests need a clean database.** The Playwright E2E run (pre-push) leaves listed test
 campaigns behind, which makes upstream's public-directory pgTAP tests fail. Run
 `npm run supabase:reset` before `npx supabase test db`. Baseline after the Phase 3 follow-ups:
-1,551 database tests (all green on a clean database), plus 30 for the Cyberpunk RED sheet (#54) and 35 for sheet rolls (#55). The server can have only one server admin:
+1,551 database tests (all green on a clean database), plus 30 for the Cyberpunk RED sheet (#54) and 35 for sheet rolls (#55) and 16 for Clocks (#57). The server can have only one server admin:
 upstream's admin tests fail while a local account is server admin (the local test GM is, for AI),
 so switch it off for the full run (`update profiles set server_admin = false where server_admin;`)
 and back on afterwards. Who-can-see-what is documented in `docs/delta-green/PERMISSIONS.md`; keep it

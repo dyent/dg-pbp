@@ -22,6 +22,8 @@ import { usePostAuthor } from '../ext/authorship/authorshipContext' // FORK-EXT:
 import { NpcTagChip, isNpcTagHref } from '../ext/npcTags/NpcTags' // FORK-EXT: inline NPC tags
 import { isShortcutHref, linkifyForCampaign } from '../ext/rolls/shortcuts' // FORK-EXT: chat roll shortcuts
 import { ShortcutChip } from '../ext/rolls/ShortcutChip' // FORK-EXT: chat roll shortcuts
+import { ClockChip } from '../ext/clocks/ClockFace' // FORK-EXT: clocks posted in the chat
+import { isClockHref } from '../ext/clocks/clockModel' // FORK-EXT: clocks posted in the chat
 
 type Message = ChatMessage
 
@@ -112,6 +114,7 @@ function urlTransform(url: string): string {
   if (url.startsWith('dice:') || url.startsWith('check:') || url.startsWith('user:')) return url
   if (isNpcTagHref(url)) return url // FORK-EXT: inline NPC tags
   if (isShortcutHref(url)) return url // FORK-EXT: chat roll shortcuts
+  if (isClockHref(url)) return url // FORK-EXT: clocks posted in the chat
   // Basic sanitization for other URLs, matching react-markdown defaults roughly
   const protocols = ['http', 'https', 'mailto', 'tel']
   try {
@@ -498,6 +501,8 @@ export const MessageItem = memo(function MessageItem({ message, currentUserId, i
       }
       // FORK-EXT: chat roll shortcuts ("Firearms roll", "DV 15 Handgun check")
       if (href && isShortcutHref(href)) return <ShortcutChip href={href}>{children}</ShortcutChip>
+      // FORK-EXT: clocks posted in the chat, drawn live
+      if (href && isClockHref(href)) return <ClockChip href={href}>{children}</ClockChip>
       // FORK-EXT: inline NPC tags (name chips)
       if (href && isNpcTagHref(href)) return <NpcTagChip href={href}>{children}</NpcTagChip>
       if (href?.startsWith('user:')) {

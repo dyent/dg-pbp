@@ -1954,6 +1954,7 @@ describe('ChannelView search functionality', () => {
       'Characters', // FORK-EXT: characters panel entry
       'Files', // FORK-EXT: campaign files entry
       'Case files', // FORK-EXT: campaign records entry
+      'Clocks', // FORK-EXT: clocks entry
       'Map',
       'Rolls',
       'Search',

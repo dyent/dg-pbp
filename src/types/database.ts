@@ -1520,6 +1520,69 @@ export type Database = {
           },
         ]
       }
+      ext_clocks: {
+        Row: {
+          channel_id: string
+          created_at: string
+          created_by: string | null
+          direction: string
+          filled: number
+          id: string
+          name: string
+          notes: string
+          segments: number
+          sort_order: number
+          style: string
+          updated_at: string
+          visibility: string
+        }
+        Insert: {
+          channel_id: string
+          created_at?: string
+          created_by?: string | null
+          direction?: string
+          filled?: number
+          id?: string
+          name: string
+          notes?: string
+          segments: number
+          sort_order?: number
+          style?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          channel_id?: string
+          created_at?: string
+          created_by?: string | null
+          direction?: string
+          filled?: number
+          id?: string
+          name?: string
+          notes?: string
+          segments?: number
+          sort_order?: number
+          style?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ext_clocks_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ext_clocks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ext_clue_points: {
         Row: {
           body: string
