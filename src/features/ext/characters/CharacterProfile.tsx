@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useToast } from '../../../contexts/ToastContext'
-import { CharacterSheet } from '../../dg/sheet/CharacterSheet'
 import { useCampaignSystem } from '../systems/campaignSystemContext'
+import { SystemSheet } from '../systems/SystemSheet'
 import { sheetSystemFor } from '../systems/systems'
 import { HiddenBadge, Portrait, RoleBadge, StatusBadge } from './CharacterBadges'
 import { CharacterActivity } from '../activity/CharacterActivity'
@@ -200,7 +200,7 @@ export function CharacterProfile({
           </div>
 
           {tab === 'sheet' ? (
-            <CharacterSheet
+            <SystemSheet
               channelId={channelId}
               characterId={character.id}
               kind={character.kind}

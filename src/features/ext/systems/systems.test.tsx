@@ -20,7 +20,7 @@ describe('fork game systems', () => {
 
   it('knows which systems have a sheet', () => {
     expect(sheetSystemFor('delta_green')).toBe('delta_green')
-    expect(sheetSystemFor('cyberpunk_red')).toBeNull()
+    expect(sheetSystemFor('cyberpunk_red')).toBe('cyberpunk_red')
     expect(sheetSystemFor('none')).toBeNull()
     expect(sheetSystemFor(null)).toBeNull()
   })

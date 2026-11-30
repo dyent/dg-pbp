@@ -1,4 +1,6 @@
+import { cprPathLabel, isMeaningfulCprChange } from '../../cpr/sheet/cprModel'
 import { isMeaningfulChange, pathLabel } from '../../dg/sheet/sheetModel'
+import { useCampaignSystem } from '../systems/campaignSystemContext'
 import { describeEvent, editDetails, sheetChanges, type CharacterEvent } from './characterModel'
 import { BADGE } from './ui'
 
@@ -19,8 +21,11 @@ interface HistoryEntryProps {
  */
 export function HistoryEntry({ event, isGM, nameOf, extra }: HistoryEntryProps) {
   const edit = isGM ? editDetails(event) : null
+  // Sheet change labels follow the campaign's game system.
+  const cpr = useCampaignSystem() === 'cyberpunk_red'
+  const labelOf = cpr ? cprPathLabel : pathLabel
   const logged = isGM ? sheetChanges(event) : []
-  const sheet = logged.filter(isMeaningfulChange)
+  const sheet = logged.filter(cpr ? isMeaningfulCprChange : isMeaningfulChange)
   const hidden = typeof event.details.total === 'number' ? Math.max(event.details.total - logged.length, 0) : 0
   return (
     <>
@@ -43,7 +48,7 @@ export function HistoryEntry({ event, isGM, nameOf, extra }: HistoryEntryProps) 
           <ul className="mt-1 space-y-0.5 text-surface-800 dark:text-surface-200">
             {sheet.map(change => (
               <li key={change.path}>
-                <span className="font-medium">{pathLabel(change.path)}:</span>{' '}
+                <span className="font-medium">{labelOf(change.path)}:</span>{' '}
                 <span className="whitespace-pre-wrap">{change.from || '(empty)'}</span> → <span className="whitespace-pre-wrap">{change.to || '(empty)'}</span>
               </li>
             ))}

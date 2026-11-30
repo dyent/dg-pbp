@@ -4,7 +4,7 @@ Enforced by the database (row-level security and functions), so it holds no matt
 or tool is used. Every row below is covered by pgTAP tests
 (`supabase/tests/*_ext_characters.sql`, `*_ext_character_roles.sql`,
 `*_ext_posting_identities.sql`, `*_dg_character_sheets.sql`, `*_ext_character_reserve.sql`,
-`*_dg_sheet_quick_pools.sql`, `*_ext_npc_roster_merge.sql`). Current as of the step 5a follow-ups
+`*_dg_sheet_quick_pools.sql`, `*_cpr_character_sheets.sql`, `*_ext_npc_roster_merge.sql`). Current as of the step 5a follow-ups
 (2026-11-19). Every "Speak as NPC" name is an NPC character (GM only until revealed).
 
 "In play" covers **active** and **reserve** PCs (reserve = in play with a status other than
@@ -22,7 +22,7 @@ the campaign, or blocked).
 | Name, portrait, role (in play / out of play / NPC) | Yes | Yes | If revealed | No |
 | Status | Yes | Always, for own PCs | If revealed **and** "players see status" is on | No |
 | Aliases, NPC tags, NPC stat blocks | Yes | No | No | No |
-| PC's Delta Green sheet | Yes | Yes | Only when the PC is **out of play** (and revealed) | No |
+| PC's Delta Green or Cyberpunk RED sheet | Yes | Yes | Only when the PC is **out of play** (and revealed) | No |
 
 ## Seeing profile fields and history entries
 
@@ -53,7 +53,7 @@ revealed (fixed 2026-11-23, `*_ext_fix_unowned_pc_visibility.sql`).
 | Which PC a player posts as | Follows the active PC | Their one active PC, or their own name when none is active | No | No |
 | Tick boxes on the sheet (failed skills, SAN-loss incidents, first aid) from the view | Yes | Yes (PC in play) | No | No |
 | Add history notes | Yes | No | No | No |
-| Create / edit a PC's Delta Green sheet, quick HP / WP / SAN (`dg_set_pool`) | Yes | Yes (PC in play) | No | No |
+| Create / edit a PC's sheet; quick HP / WP / SAN (`dg_set_pool`) or HP / Luck / Humanity / armour SP (`cpr_set_value`) | Yes | Yes (PC in play) | No | No |
 | NPC stat block; remove any sheet | Yes | No | No | No |
 
 Every field addition, edit (old and new text), removal and visibility change is logged as a GM-only

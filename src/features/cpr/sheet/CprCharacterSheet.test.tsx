@@ -1,0 +1,316 @@
+// cspell:words Lifepath lifepath Armorjack Cyberaudio cyberdeck Netrunner netrunner Streetslang specialisation specialisations autofire Autofire Moto Vexx
+// cspell:words Armorjack cyberware Cyberware
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ToastProvider } from '../../../contexts/ToastContext'
+import { CampaignSystemProvider } from '../../ext/systems/campaignSystemContext'
+import { SystemSheet } from '../../ext/systems/SystemSheet'
+import { CprCharacterSheet } from './CprCharacterSheet'
+import { newCprNpc, newCprSheet, type CprSheet } from './cprModel'
+import { useCprSheet } from './useCprSheet'
+
+vi.mock('./useCprSheet', () => ({ useCprSheet: vi.fn() }))
+
+const calc = { hpMax: 45, seriouslyWounded: 23, deathSave: 6, humanityMax: 50 }
+const reload = vi.fn()
+const create = vi.fn()
+const save = vi.fn()
+const remove = vi.fn()
+const setValue = vi.fn()
+
+function mockSheet(overrides: Partial<ReturnType<typeof useCprSheet>> = {}) {
+  vi.mocked(useCprSheet).mockReturnValue({ row: null, loading: false, error: null, reload, create, save, remove, setValue, ...overrides })
+}
+
+function vex(): CprSheet {
+  const s = newCprSheet()
+  s.handle = 'Vex'
+  s.role = 'solo'
+  s.roleRank = 4
+  s.stats = { int: 5, ref: 7, dex: 6, tech: 4, cool: 6, will: 7, luck: 5, move: 6, body: 6, emp: 5 }
+  s.hp.current = 20
+  s.luck.current = 3
+  s.humanity.current = 43
+  s.skills.handgun.level = 6
+  s.armor.body = { name: 'Light Armorjack', sp: 9, spMax: 11 }
+  s.weapons = [{ name: 'Heavy Pistol', skill: 'handgun', damage: '3d6', rof: '2', magazine: '8', notes: '' }]
+  s.cyberware = [{ name: 'Cyberaudio Suite', notes: 'left ear', humanityLoss: 7 }]
+  s.eddies = 2500
+  return s
+}
+
+const row = (data: unknown) => ({ characterId: 'c1', data, calc, updatedAt: '2026-11-30T10:00:00Z', updatedBy: 'u1' })
+
+function renderSheet(props: Partial<React.ComponentProps<typeof CprCharacterSheet>> = {}) {
+  const all = { channelId: 'ch1', characterId: 'c1', kind: 'pc' as const, canEdit: true, isGM: false, onEditingChange: vi.fn(), ...props }
+  render(
+    <ToastProvider>
+      <CprCharacterSheet {...all} />
+    </ToastProvider>,
+  )
+  return all
+}
+
+describe('CprCharacterSheet', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    create.mockResolvedValue(undefined)
+    save.mockResolvedValue(undefined)
+    remove.mockResolvedValue(undefined)
+    setValue.mockResolvedValue(undefined)
+  })
+
+  it('shows loading and error states', () => {
+    mockSheet({ loading: true })
+    const { unmount } = render(<ToastProvider><CprCharacterSheet channelId="ch1" characterId="c1" kind="pc" canEdit isGM={false} /></ToastProvider>)
+    expect(screen.getByLabelText('Loading sheet')).toBeInTheDocument()
+    unmount()
+    mockSheet({ error: new Error('down') })
+    renderSheet()
+    expect(screen.getByText("Couldn't load the sheet.")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(reload).toHaveBeenCalled()
+  })
+
+  it('creates a new player sheet and an NPC stat block', async () => {
+    mockSheet()
+    const { unmount } = render(<ToastProvider><CprCharacterSheet channelId="ch1" characterId="c1" kind="pc" canEdit isGM={false} /></ToastProvider>)
+    fireEvent.click(screen.getByRole('button', { name: 'Create Cyberpunk RED sheet' }))
+    await waitFor(() => expect(create).toHaveBeenCalledWith(newCprSheet()))
+    expect(await screen.findByText('Sheet created.')).toBeInTheDocument()
+    unmount()
+    renderSheet({ kind: 'npc', isGM: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Add stats' }))
+    await waitFor(() => expect(create).toHaveBeenCalledWith(newCprNpc()))
+  })
+
+  it('says there is no sheet to viewers who cannot create one', () => {
+    mockSheet()
+    renderSheet({ canEdit: false, kind: 'npc' })
+    expect(screen.getByText('No stat block yet.')).toBeInTheDocument()
+  })
+
+  it('shows the sheet with skill bases, wound state, current EMP and weapon base', () => {
+    mockSheet({ row: row(vex()) })
+    renderSheet({ canEdit: false })
+    const sheet = screen.getByTestId('cpr-sheet')
+    expect(within(sheet).getByText('Vex')).toBeInTheDocument()
+    expect(within(sheet).getByText('Combat Awareness (Role Ability)')).toBeInTheDocument()
+    expect(within(sheet).getByText('Seriously Wounded')).toBeInTheDocument()
+    expect(within(sheet).getByTitle('Current EMP after Humanity loss')).toHaveTextContent('4/5')
+    expect(within(sheet).getAllByText('13').length).toBeGreaterThan(0) // Handgun: REF 7 + 6
+    expect(within(sheet).getByText('Total Humanity loss listed: 7')).toBeInTheDocument()
+    expect(within(sheet).getByText('2,500')).toBeInTheDocument()
+    expect(within(sheet).getByText('(damaged)')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit sheet' })).not.toBeInTheDocument()
+  })
+
+  it('changes HP, Luck, Humanity and armour SP from view mode', () => {
+    vi.useFakeTimers()
+    try {
+      mockSheet({ row: row(vex()) })
+      renderSheet()
+      fireEvent.click(screen.getByRole('button', { name: 'Lower HP' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Lower Luck' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Raise Humanity' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Lower Body SP' }))
+      vi.advanceTimersByTime(800)
+      expect(setValue).toHaveBeenCalledWith('hp', 19)
+      expect(setValue).toHaveBeenCalledWith('luck', 2)
+      expect(setValue).toHaveBeenCalledWith('humanity', 44)
+      expect(setValue).toHaveBeenCalledWith('body_sp', 8)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('reports a failed quick change and reloads', async () => {
+    setValue.mockRejectedValue(new Error('locked'))
+    mockSheet({ row: row(vex()) })
+    renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: /Current HP/ }))
+    const box = screen.getByRole('textbox', { name: 'Current HP' })
+    fireEvent.change(box, { target: { value: '5' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(await screen.findByText('locked')).toBeInTheDocument()
+    expect(reload).toHaveBeenCalled()
+  })
+
+  it('edits and saves a player sheet, locking the panel meanwhile', async () => {
+    mockSheet({ row: row(vex()) })
+    const props = renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit sheet' }))
+    await waitFor(() => expect(props.onEditingChange).toHaveBeenLastCalledWith(true))
+    fireEvent.change(screen.getByLabelText('Handle'), { target: { value: 'Vexx' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Handgun' }), { target: { value: '7' } })
+    expect(screen.getByLabelText('Handgun base')).toHaveTextContent('14')
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'netrunner' } })
+    expect(screen.getByText('Interface rank')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Eddies (eb)' }), { target: { value: '3,000' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Weapon' }))
+    fireEvent.change(screen.getByLabelText('Weapon 2 name'), { target: { value: 'Knife' } })
+    fireEvent.change(screen.getByLabelText('Weapon 2 skill'), { target: { value: 'melee_weapon' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Cyberware' }))
+    fireEvent.change(screen.getByLabelText('Cyberware 2 name'), { target: { value: 'Wolvers' } })
+    fireEvent.change(screen.getByLabelText('Cyberware 2 Humanity loss'), { target: { value: '7' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Set to 50 − cyberware (36)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove weapon Heavy Pistol' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(save).toHaveBeenCalled())
+    const saved = save.mock.calls[0][0] as CprSheet
+    expect(saved.handle).toBe('Vexx')
+    expect(saved.role).toBe('netrunner')
+    expect(saved.skills.handgun.level).toBe(7)
+    expect(saved.eddies).toBe(3000)
+    expect(saved.weapons).toEqual([{ name: 'Knife', skill: 'melee_weapon', damage: '', rof: '', magazine: '', notes: '' }])
+    expect(saved.cyberware[1]).toEqual({ name: 'Wolvers', notes: '', humanityLoss: 7 })
+    expect(saved.humanity.current).toBe(36)
+    expect(await screen.findByText('Sheet saved.')).toBeInTheDocument()
+  })
+
+  it('saves every field of the player sheet', async () => {
+    mockSheet({ row: row(vex()) })
+    renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit sheet' }))
+    const typeIn = (name: string, value: string) => fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } })
+    typeIn("Role notes (e.g. Netrunner's cyberdeck and programs)", 'Ex-military')
+    typeIn('Combat Awareness rank', '5')
+    typeIn('Reputation', '2')
+    typeIn('Luck points left', '4')
+    typeIn('Head armour', 'Helmet')
+    typeIn('Head SP', '7')
+    typeIn('Head SP undamaged', '11')
+    typeIn('Body SP', '11')
+    typeIn('Body SP undamaged', '12')
+    typeIn('Armour notes (penalties, shield)', 'No penalty')
+    typeIn('Critical injuries', 'Broken ribs')
+    typeIn('Addictions', 'None')
+    typeIn('Weapon 1 damage', '4d6')
+    typeIn('Weapon 1 ROF', '1')
+    typeIn('Weapon 1 magazine', '6')
+    typeIn('Weapon 1 notes', 'Excellent')
+    typeIn('Cyberware 1 notes', 'right ear')
+    typeIn('Improvement Points (IP)', '30')
+    typeIn('Current Humanity', '40')
+    typeIn('HP maximum override', '50')
+    typeIn('Housing and lifestyle', 'Cube hotel')
+    typeIn('Gear', 'Agent')
+    typeIn('Fashion and style', 'Urban Flash')
+    typeIn('Lifepath', 'Grew up in Watson')
+    typeIn('Notes', 'Owes a fixer')
+    typeIn('Intelligence', '6')
+    fireEvent.click(screen.getByRole('button', { name: '+ Cyberware' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove cyberware 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(save).toHaveBeenCalled())
+    expect(save.mock.calls[0][0]).toMatchObject({
+      roleNotes: 'Ex-military',
+      roleRank: 5,
+      reputation: 2,
+      luck: { current: 4 },
+      armor: { head: { name: 'Helmet', sp: 7, spMax: 11 }, body: { sp: 11, spMax: 12 }, notes: 'No penalty' },
+      criticalInjuries: 'Broken ribs',
+      addictions: 'None',
+      weapons: [{ damage: '4d6', rof: '1', magazine: '6', notes: 'Excellent' }],
+      cyberware: [{ notes: 'right ear' }],
+      ip: 30,
+      humanity: { current: 40 },
+      hp: { maxOverride: 50 },
+      housing: 'Cube hotel',
+      gear: 'Agent',
+      fashion: 'Urban Flash',
+      lifepath: 'Grew up in Watson',
+      notes: 'Owes a fixer',
+      stats: { int: 6 },
+    })
+  })
+
+  it('starts Humanity at EMP × 10 on a new sheet', () => {
+    const s = newCprSheet()
+    s.stats.emp = 6
+    mockSheet({ row: row(s) })
+    renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit sheet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start at 60' }))
+    expect(screen.getByRole('textbox', { name: 'Current Humanity' })).toHaveValue('60')
+  })
+
+  it('adds and removes skills with a specialisation, and explains problems', () => {
+    mockSheet({ row: row(newCprSheet()) })
+    renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit sheet' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ Add skill' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Type a specialisation first')
+    fireEvent.change(screen.getByLabelText('Skill with a specialisation'), { target: { value: 'language' } })
+    fireEvent.change(screen.getByLabelText('Specialisation'), { target: { value: 'Streetslang' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Add skill' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Language (Streetslang) is already on the sheet.')
+    fireEvent.change(screen.getByLabelText('Specialisation'), { target: { value: 'Spanish' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Add skill' }))
+    expect(screen.getByRole('textbox', { name: 'Language (Spanish)' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Language (Spanish)' }))
+    expect(screen.queryByRole('textbox', { name: 'Language (Spanish)' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Current HP' }), { target: { value: 'abc' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reflexes' }), { target: { value: '25' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Body' }), { target: { value: '6' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Willpower' }), { target: { value: '7' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start at 45' }))
+    expect(screen.getByRole('textbox', { name: 'Current HP' })).toHaveValue('45')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(save).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Edit sheet' })).toBeInTheDocument()
+  })
+
+  it('edits an NPC stat block and lets the GM remove it', async () => {
+    const npc = { ...newCprNpc(), skills: 'Handgun 12', hp: { current: 25, maxOverride: null } }
+    mockSheet({ row: row(npc) })
+    renderSheet({ kind: 'npc', isGM: true })
+    expect(screen.getByText('GM only.', { exact: false })).toBeInTheDocument()
+    expect(screen.getByTestId('cpr-npc')).toHaveTextContent('Handgun 12')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit stat block' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Weapons' }), { target: { value: 'SMG 2d6' } })
+    fireEvent.change(screen.getByLabelText('Head armour'), { target: { value: 'Helmet' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Head SP' }), { target: { value: '7' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'HP maximum override' }), { target: { value: '30' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(save).toHaveBeenCalled())
+    expect(save.mock.calls[0][0]).toMatchObject({ weapons: 'SMG 2d6', armor: { head: { name: 'Helmet', sp: 7 } }, hp: { maxOverride: 30 } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(remove).toHaveBeenCalled())
+  })
+
+  it('reports a failed save and stays in the editor', async () => {
+    save.mockRejectedValue(new Error('too big'))
+    mockSheet({ row: row(newCprSheet()) })
+    renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit sheet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('too big')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
+})
+
+describe('SystemSheet', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('shows the Cyberpunk RED sheet in Cyberpunk RED campaigns and nothing elsewhere', () => {
+    mockSheet()
+    const { unmount } = render(
+      <ToastProvider>
+        <CampaignSystemProvider system="cyberpunk_red">
+          <SystemSheet channelId="ch1" characterId="c1" kind="pc" canEdit isGM={false} />
+        </CampaignSystemProvider>
+      </ToastProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Create Cyberpunk RED sheet' })).toBeInTheDocument()
+    unmount()
+    const { container } = render(
+      <CampaignSystemProvider system="none">
+        <SystemSheet channelId="ch1" characterId="c1" kind="pc" canEdit isGM={false} />
+      </CampaignSystemProvider>,
+    )
+    expect(container).toBeEmptyDOMElement()
+  })
+})

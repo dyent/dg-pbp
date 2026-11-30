@@ -7,7 +7,7 @@ import { useCharacterList } from '../../ext/characters/useCharacterList'
 import { BTN_SECONDARY } from '../../ext/characters/ui'
 import { useCampaignSystem } from '../../ext/systems/campaignSystemContext'
 import { sheetSystemFor } from '../../ext/systems/systems'
-import { CharacterSheet } from './CharacterSheet'
+import { SystemSheet } from '../../ext/systems/SystemSheet'
 
 interface MySheetButtonProps {
   channelId: string
@@ -135,7 +135,7 @@ function MySheetDialog({ channelId, myUserId, isArchived, onClose }: { channelId
                   ))}
                 </div>
               )}
-              <CharacterSheet
+              <SystemSheet
                 key={selected.id}
                 channelId={channelId}
                 characterId={selected.id}

@@ -11,9 +11,9 @@ export const EXT_GAME_SYSTEMS: Record<string, GameSystem> = {
 }
 
 /** Which character sheet a campaign's system uses. */
-export type SheetSystem = 'delta_green'
+export type SheetSystem = 'delta_green' | 'cyberpunk_red'
 
 /** The sheet for a campaign's game system, or null when the system has none. */
 export function sheetSystemFor(gameSystem: string | null | undefined): SheetSystem | null {
-  return gameSystem === 'delta_green' ? 'delta_green' : null
+  return gameSystem === 'delta_green' || gameSystem === 'cyberpunk_red' ? gameSystem : null
 }

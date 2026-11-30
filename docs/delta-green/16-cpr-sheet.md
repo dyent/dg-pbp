@@ -1,0 +1,83 @@
+# Cyberpunk RED Sheet: How to Use It
+
+*Game systems step 2, built 2026-11-30. Decisions: #53 (game systems), #54 (this sheet).
+Access: `PERMISSIONS.md`.*
+
+## Where to find it
+
+The sheet appears only in campaigns whose game system is **Cyberpunk RED** (campaign **Settings →
+Game System**). It sits in the same places as the Delta Green sheet:
+
+- **Players:** **My sheet** in the campaign header.
+- **GM:** in the **Characters** panel, open a character and choose the **Sheet** tab (PCs) or the
+  **Stats** tab (NPCs).
+
+Who can see and edit it is exactly as for the Delta Green sheet: the GM and the PC's player edit
+it while the PC is in play; everyone can read it once the PC is out of play; NPC stat blocks are
+GM-only; archived campaigns are read-only.
+
+## Creating and editing
+
+- **Create Cyberpunk RED sheet** lists every skill. The 13 basic skills start at level 2
+  (including *Language (Streetslang)* and *Local Expert (Your Home)*); everything else at 0.
+- **Add stats** on an NPC starts a short stat block: statistics, HP, armour, and free text for
+  skills, weapons, cyberware and notes.
+- **Edit sheet** → change anything → **Save** (or **Cancel**).
+- **Skills** are grouped by category. Type the *level*; the sheet shows the **base** (STAT +
+  level), which is what you add to a d10. Skills marked **×2** cost double to improve.
+- Skills with a specialisation (Language, Local Expert, Science, Martial Arts, Play Instrument):
+  choose the skill, type the specialisation (e.g. *Spanish*) and **+ Add skill**.
+- **Weapons** pick their skill from a list, so the sheet shows the weapon's base.
+- **Cyberware** records the Humanity loss actually taken. In the editor, **Set to … − cyberware**
+  sets Humanity to the maximum minus the total.
+
+## Quick changes without the editor
+
+The GM or the PC's player can change these straight from the sheet with **− / +** (or click the
+number to type): **current HP**, **Luck points left**, **Humanity**, **head SP** and **body SP**
+(for armour that's been hit). Each change is saved at once, logged for the GM, and can't
+overwrite other edits.
+
+## Calculated values
+
+Worked out by a database function (`cpr_derived`), also shown live while editing:
+
+| Value | Rule |
+|---|---|
+| Maximum HP | 10 + 5 × (BODY + WILL) ÷ 2, rounded up (can be overridden) |
+| Seriously Wounded | Below half of maximum HP, rounded up |
+| Death Save | BODY |
+| Maximum Humanity | EMP × 10 |
+| Current EMP | Humanity ÷ 10, rounded down (never above the EMP statistic) |
+
+The sheet shows a wound badge: *Unhurt*, *Lightly Wounded*, *Seriously Wounded* or *Mortally
+Wounded* (0 HP or less).
+
+## Change log
+
+Every save adds one GM-only entry to the character's history, as for Delta Green sheets, with the
+changed values named (e.g. *Handgun: 4 → 5*, *Body armour SP: 11 → 9*).
+
+## Please check
+
+The skill list (names, linked statistics, ×2 and basic skills) was written from the core rules.
+If something doesn't match your book, tell Claude; it's one list in `cprModel.ts`.
+
+## Known limits
+
+- No rolling from the sheet yet (step 3), and no chat shortcuts for it yet (step 4).
+- Role Ability details (e.g. a Netrunner's programs) go in *Role notes* as free text.
+
+## Files
+
+| Code | Purpose |
+|---|---|
+| `supabase/migrations/20261130120000_cpr_character_sheets.sql` | Table, access rules, validation, calculations, quick changes, change log |
+| `src/features/cpr/sheet/cprModel.ts` | Sheet shape, skill list, Roles, calculations (mirror), validation, change-log labels |
+| `src/features/cpr/sheet/cprApi.ts`, `useCprSheet.ts` | Database calls and hook |
+| `CprSheetView.tsx`, `CprSheetEditor.tsx` | Read-only sheet and editor (player sheet and NPC stat block) |
+| `CprCharacterSheet.tsx` | Loads one character's sheet: create, view, edit, remove |
+| `src/features/ext/systems/SystemSheet.tsx` | Picks the Delta Green or Cyberpunk RED sheet for the campaign |
+
+<!-- cspell:locale en-GB,en -->
+<!-- cspell:words Streetslang cyberware Cyberware cyberdeck Netrunner -->

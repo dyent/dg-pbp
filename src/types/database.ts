@@ -687,6 +687,55 @@ export type Database = {
           },
         ]
       }
+      cpr_character_sheets: {
+        Row: {
+          channel_id: string
+          character_id: string
+          created_at: string
+          data: Json
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          channel_id: string
+          character_id: string
+          created_at?: string
+          data?: Json
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          channel_id?: string
+          character_id?: string
+          created_at?: string
+          data?: Json
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cpr_character_sheets_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cpr_character_sheets_character_id_fkey"
+            columns: ["character_id"]
+            isOneToOne: true
+            referencedRelation: "ext_characters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cpr_character_sheets_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dg_character_sheets: {
         Row: {
           channel_id: string
@@ -3269,6 +3318,32 @@ export type Database = {
       }
       confirm_age: { Args: never; Returns: undefined }
       confirm_terms: { Args: { p_version: string }; Returns: undefined }
+      cpr_derived: {
+        Args: { p_body: number; p_emp: number; p_will: number }
+        Returns: {
+          death_save: number
+          hp_max: number
+          humanity_max: number
+          seriously_wounded: number
+        }[]
+      }
+      cpr_get_sheet: {
+        Args: { p_character_id: string }
+        Returns: {
+          character_id: string
+          data: Json
+          death_save_calc: number
+          hp_max_calc: number
+          humanity_max_calc: number
+          seriously_wounded_calc: number
+          updated_at: string
+          updated_by: string
+        }[]
+      }
+      cpr_set_value: {
+        Args: { p_character_id: string; p_key: string; p_value: number }
+        Returns: undefined
+      }
       create_channel: {
         Args: {
           p_application_prompt?: string
