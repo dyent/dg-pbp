@@ -102,7 +102,7 @@ export function CprCharacterSheet({ channelId, characterId, kind, canEdit, isGM,
   }
 
   const importButton = canEdit && kind === 'pc' && (
-    <ImportPdfButton adapter={CPR_PDF} disabled={busy} onImported={(sheet, notes) => setImported({ sheet, notes })} />
+    <ImportPdfButton adapter={CPR_PDF} disabled={busy} ai={isGM ? { channelId, characterId } : undefined} onImported={(sheet, notes) => setImported({ sheet, notes })} />
   )
 
   if (!row) {

@@ -104,7 +104,7 @@ export function CharacterSheet({ channelId, characterId, kind, canEdit, isGM, on
   }
 
   const importButton = canEdit && kind === 'pc' && (
-    <ImportPdfButton adapter={DG_PDF} disabled={busy} onImported={(sheet, notes) => setImported({ sheet, notes })} />
+    <ImportPdfButton adapter={DG_PDF} disabled={busy} ai={isGM ? { channelId, characterId } : undefined} onImported={(sheet, notes) => setImported({ sheet, notes })} />
   )
 
   if (!row) {

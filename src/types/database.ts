@@ -2394,6 +2394,73 @@ export type Database = {
           },
         ]
       }
+      ext_sheet_reads: {
+        Row: {
+          channel_id: string
+          character_id: string
+          cost_usd: number
+          created_at: string
+          created_by: string | null
+          error: string | null
+          finished_at: string | null
+          id: string
+          model: string | null
+          result: Json | null
+          status: string
+          system: string
+        }
+        Insert: {
+          channel_id: string
+          character_id: string
+          cost_usd?: number
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          model?: string | null
+          result?: Json | null
+          status?: string
+          system: string
+        }
+        Update: {
+          channel_id?: string
+          character_id?: string
+          cost_usd?: number
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          model?: string | null
+          result?: Json | null
+          status?: string
+          system?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ext_sheet_reads_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ext_sheet_reads_character_id_fkey"
+            columns: ["character_id"]
+            isOneToOne: false
+            referencedRelation: "ext_characters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ext_sheet_reads_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ext_sources: {
         Row: {
           channel_id: string

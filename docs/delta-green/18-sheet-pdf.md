@@ -30,8 +30,29 @@ On a PC's **Sheet** tab (Characters panel or My sheet), next to **Edit sheet**, 
 
 Who: the GM, and the owner of a PC in play. Not in archived campaigns.
 
-Scanned or printed-then-photographed sheets have no form boxes to read; the app says so. Reading
-those with AI (GM only) is a later step.
+Scanned or printed-then-photographed sheets have no form boxes to read. For players and other GMs
+the app says so; the server admin can have them read by AI (next section).
+
+## Scans and photos, read by AI (server admin)
+
+*Built 2026-12-03. Decision: #61.* For the server admin, in campaigns they GM, with AI set up
+(`14-ai-setup.md`) and the blank official sheet uploaded (see *Setting up*).
+
+1. Press **Import PDF** and choose a scanned PDF, or **photos** of the paper sheet (JPG or PNG, up
+   to 6, e.g. front and back; pick them together).
+2. The app offers **Read with AI**, showing this month's spending against the cap. A sheet usually
+   costs under $0.10. Nothing is sent or paid for until you press it; **Cancel** stops here.
+3. Reading takes up to a minute or two. The sheet editor then opens with what Claude read, and a
+   note to check every entry against the paper (plus any boxes Claude found hard to read).
+4. **Save** makes it the sheet; **Cancel** changes nothing.
+
+How it works: photos are shrunk and turned into one PDF in the browser, uploaded privately, and
+deleted again once read. Claude gets the scan and the list of the blank sheet's boxes, and answers
+as if filling in the fillable PDF, so the same mapping as a normal import builds the sheet. It is
+told to copy what's written, never to work anything out. What it read is kept, GM only, in
+`ext_sheet_reads`; every call is logged with its cost in the AI usage log.
+
+Handwriting can be misread: check numbers carefully, especially skills and Bond scores.
 
 ## Export PDF
 

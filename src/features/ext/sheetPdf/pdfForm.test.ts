@@ -1,7 +1,7 @@
 // cspell:words acro Annot Autofire borgware Borgware Corpo cyberaudio Cyberware Glock Lockpicking recognise specialisation Specialisation specialisations streetslang Streetslang Threshhold unticks
 import { PDFDocument, PDFName, PDFNumber, PDFTextField } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
-import { fillForm, joinHeadings, numOf, numText, readFieldNames, readFormValues, splitHeadings, textOf, tickedOf } from './pdfForm'
+import { fillForm, joinHeadings, numOf, numText, readFieldGuide, readFieldNames, readFormValues, splitHeadings, textOf, tickedOf } from './pdfForm'
 
 /** A small stand-in for an official sheet: text boxes, a tick box, a shared field. */
 async function makeForm(): Promise<Uint8Array> {
@@ -76,6 +76,20 @@ describe('readFormValues / fillForm', () => {
     doc.addPage()
     expect(await readFormValues(await doc.save())).toEqual({})
     expect(await readFieldNames(await makeForm())).toContain('Name')
+  })
+
+  it('lists every box with its type, page and position', async () => {
+    const doc = await PDFDocument.load(await makeForm())
+    doc.addPage([200, 100])
+    doc.getForm().createTextField('Page2').addToPage(doc.getPage(1), { x: 100, y: 50, width: 50, height: 10 })
+    // A box without a /P page link is found through the page's annotations.
+    doc.getForm().getTextField('Name').acroField.getWidgets()[0].dict.delete(PDFName.of('P'))
+    const guide = await readFieldGuide(await doc.save())
+    const byName = Object.fromEntries(guide.map(g => [g.name, g]))
+    expect(byName.Name).toMatchObject({ name: 'Name', tick: false, page: 1, y: 5 })
+    expect([2, 3]).toContain(byName.Name.x)
+    expect(byName.Tick).toMatchObject({ tick: true, page: 1 })
+    expect(byName.Page2).toEqual({ name: 'Page2', tick: false, page: 2, x: 50, y: 40 })
   })
 
   it('reads dropdowns as their chosen text', async () => {

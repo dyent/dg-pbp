@@ -1,4 +1,4 @@
-// cspell:words acro Annot Autofire borgware Borgware Corpo cyberaudio Cyberware Glock Lockpicking recognise specialisation Specialisation specialisations streetslang Streetslang Threshhold unticks
+// cspell:words acro Annot Annots Autofire borgware Borgware Corpo cyberaudio Cyberware Glock Lockpicking recognise specialisation Specialisation specialisations streetslang Streetslang Threshhold unticks
 // Reading and filling fillable PDF character sheets (DECISIONS.md #60).
 // Works on plain field-name → value maps so each game system's mapping
 // (dg/sheet/dgPdf.ts, cpr/sheet/cprPdf.ts) stays testable without PDFs.
@@ -58,6 +58,48 @@ export async function readFormValues(bytes: ArrayBuffer | Uint8Array): Promise<F
     else if (field instanceof PDFDropdown) values[name] = field.getSelected().join(', ')
   }
   return values
+}
+
+/** One form box of a blank sheet, for the AI reader (#61): x and y are percent from the page's top-left. */
+export interface FieldGuideEntry {
+  name: string
+  tick: boolean
+  page: number
+  x: number
+  y: number
+}
+
+/** Every text and tick box of a blank sheet, with where its first box sits. */
+export async function readFieldGuide(bytes: ArrayBuffer | Uint8Array): Promise<FieldGuideEntry[]> {
+  const { PDFDocument, PDFTextField, PDFCheckBox, PDFDropdown } = await import('pdf-lib')
+  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true })
+  const pages = doc.getPages()
+  const guide: FieldGuideEntry[] = []
+  for (const field of doc.getForm().getFields()) {
+    if (!(field instanceof PDFTextField || field instanceof PDFCheckBox || field instanceof PDFDropdown)) continue
+    const widget = field.acroField.getWidgets()[0]
+    let index = -1
+    if (widget) {
+      const pageRef = widget.P()
+      if (pageRef) index = pages.findIndex(p => p.ref === pageRef)
+      if (index < 0) {
+        const ref = doc.context.getObjectRef(widget.dict)
+        index = pages.findIndex(p => (ref ? p.node.Annots()?.asArray().includes(ref) : false) ?? false)
+      }
+    }
+    index = Math.max(0, index)
+    const page = pages[index]
+    const rect = widget?.getRectangle()
+    const { width, height } = page?.getSize() ?? { width: 1, height: 1 }
+    guide.push({
+      name: field.getName(),
+      tick: field instanceof PDFCheckBox,
+      page: index + 1,
+      x: rect ? Math.round((rect.x / width) * 100) : 0,
+      y: rect ? Math.round(((height - rect.y - rect.height) / height) * 100) : 0,
+    })
+  }
+  return guide
 }
 
 /** The names of a PDF's form fields (to check an uploaded blank sheet). */

@@ -4,12 +4,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../../contexts/ToastContext'
 import type { SheetPdfAdapter } from './pdfForm'
 
-vi.mock('./pdfForm', async importOriginal => ({ ...(await importOriginal<typeof import('./pdfForm')>()), readFormValues: vi.fn(), fillForm: vi.fn() }))
+vi.mock('./pdfForm', async importOriginal => ({ ...(await importOriginal<typeof import('./pdfForm')>()), readFormValues: vi.fn(), fillForm: vi.fn(), readFieldGuide: vi.fn() }))
 vi.mock('./templateApi', async importOriginal => ({ ...(await importOriginal<typeof import('./templateApi')>()), downloadTemplate: vi.fn(), uploadTemplate: vi.fn() }))
 vi.mock('../../../hooks/useIsServerAdmin', () => ({ useIsServerAdmin: vi.fn() }))
+vi.mock('../ai/aiApi', async importOriginal => ({ ...(await importOriginal<typeof import('../ai/aiApi')>()), getAiStatus: vi.fn() }))
+vi.mock('./scanPdf', async importOriginal => ({ ...(await importOriginal<typeof import('./scanPdf')>()), photosToPdf: vi.fn() }))
+vi.mock('./sheetReadApi', () => ({ startSheetRead: vi.fn(), waitForSheetRead: vi.fn() }))
 
 import { ExportPdfButton, ImportPdfButton, looksLike } from './SheetPdfButtons'
-import { fillForm, readFormValues } from './pdfForm'
+import { fillForm, readFieldGuide, readFormValues } from './pdfForm'
+import { getAiStatus } from '../ai/aiApi'
+import { photosToPdf } from './scanPdf'
+import { startSheetRead, waitForSheetRead } from './sheetReadApi'
 import { downloadTemplate, uploadTemplate } from './templateApi'
 import { useIsServerAdmin } from '../../../hooks/useIsServerAdmin'
 
@@ -71,6 +77,116 @@ describe('ImportPdfButton', () => {
     expect(await screen.findByText("Couldn't read that PDF.")).toBeInTheDocument()
     choose('PDF to import', pdf(30 * 1024 * 1024))
     expect(await screen.findByText('That PDF is too big (20 MB maximum).')).toBeInTheDocument()
+    expect(onImported).not.toHaveBeenCalled()
+  })
+})
+
+
+describe('ImportPdfButton with AI (scans and photos)', () => {
+  const ai = { channelId: 'ch1', characterId: 'c1' }
+  const status = (allowed: boolean) => ({ allowed, isServerAdmin: allowed, monthSpentUsd: 0.5, monthlyCapUsd: 5 })
+  const photo = (name = 'front.jpg', size = 10) => {
+    const file = new File(['x'], name, { type: 'image/jpeg' })
+    Object.defineProperty(file, 'size', { value: size })
+    return file
+  }
+  const setup = () => {
+    const onImported = vi.fn()
+    render(
+      <ToastProvider>
+        <ImportPdfButton adapter={adapter} onImported={onImported} ai={ai} />
+      </ToastProvider>,
+    )
+    return onImported
+  }
+  const chooseMany = (files: File[]) => fireEvent.change(screen.getByLabelText('PDF to import'), { target: { files } })
+
+  beforeEach(() => {
+    vi.mocked(getAiStatus).mockResolvedValue(status(true))
+    vi.mocked(downloadTemplate).mockResolvedValue(new Uint8Array([9]))
+    vi.mocked(readFieldGuide).mockResolvedValue([{ name: 'A', tick: false, page: 1, x: 1, y: 1 }])
+    vi.mocked(photosToPdf).mockResolvedValue(new Uint8Array([7]))
+    vi.mocked(startSheetRead).mockResolvedValue('r1')
+    vi.mocked(waitForSheetRead).mockResolvedValue({ values: { A: 'Reyes' }, notes: ['STR could be 13.'], costUsd: 0.04 })
+  })
+
+  it('offers the server admin an AI read of photos, and opens the answer for checking', async () => {
+    const onImported = setup()
+    expect(screen.getByLabelText('PDF to import')).toHaveAttribute('accept', expect.stringContaining('image/jpeg'))
+    const files = [photo('front.jpg'), photo('back.png')]
+    chooseMany(files)
+    expect(await screen.findByText(/Photos have no form boxes to read/)).toHaveTextContent('spent this month: $0.50 of $5.00')
+    expect(startSheetRead).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Read with AI' }))
+    await waitFor(() => expect(onImported).toHaveBeenCalled())
+    expect(getAiStatus).toHaveBeenCalledWith('ch1')
+    expect(photosToPdf).toHaveBeenCalledWith(files)
+    expect(startSheetRead).toHaveBeenCalledWith({ channelId: 'ch1', characterId: 'c1', system: 'delta_green', pdf: new Uint8Array([7]), fields: [{ name: 'A', tick: false, page: 1, x: 1, y: 1 }] })
+    expect(waitForSheetRead).toHaveBeenCalledWith('r1')
+    expect(onImported).toHaveBeenCalledWith({ name: 'Reyes' }, [
+      'Read by AI from photos (cost $0.04). Check every entry against the paper sheet before saving.',
+      'STR could be 13.',
+      'check it',
+    ])
+  })
+
+  it('offers it for a scanned PDF too, and Cancel spends nothing', async () => {
+    vi.mocked(readFormValues).mockResolvedValue({})
+    const onImported = setup()
+    choose('PDF to import', pdf())
+    expect(await screen.findByText(/This PDF has no form boxes to read/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('button', { name: 'Read with AI' })).not.toBeInTheDocument()
+    choose('PDF to import', pdf())
+    fireEvent.click(await screen.findByRole('button', { name: 'Read with AI' }))
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith({ name: 'Reyes' }, expect.arrayContaining([expect.stringMatching(/^Read by AI from a scan/)])))
+    expect(photosToPdf).not.toHaveBeenCalled()
+    expect(vi.mocked(startSheetRead).mock.calls[0][0].pdf).toEqual(new Uint8Array(4))
+  })
+
+  it('tells everyone else that scans and photos need the fillable sheet', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue(status(false))
+    setup()
+    chooseMany([photo()])
+    expect(await screen.findByText(/Photos can't be imported/)).toBeInTheDocument()
+    vi.mocked(getAiStatus).mockRejectedValue(new Error('offline'))
+    vi.mocked(readFormValues).mockResolvedValue({})
+    choose('PDF to import', pdf())
+    expect(await screen.findByText(/has no form fields to read/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Read with AI' })).not.toBeInTheDocument()
+  })
+
+  it('checks the files chosen', async () => {
+    setup()
+    chooseMany([photo(), pdf()])
+    expect(await screen.findByText('Choose one PDF, or photos only.')).toBeInTheDocument()
+    chooseMany([pdf(), pdf()])
+    expect(await screen.findAllByText('Choose one PDF, or photos only.')).toHaveLength(2)
+    chooseMany(Array.from({ length: 7 }, () => photo()))
+    expect(await screen.findByText('Choose at most 6 photos.')).toBeInTheDocument()
+    chooseMany([photo('big.jpg', 31 * 1024 * 1024)])
+    expect(await screen.findByText('One of those photos is too big (30 MB maximum).')).toBeInTheDocument()
+    expect(getAiStatus).not.toHaveBeenCalled()
+  })
+
+  it('needs the blank sheet, and reports problems', async () => {
+    const onImported = setup()
+    const run = async () => {
+      chooseMany([photo()])
+      fireEvent.click(await screen.findByRole('button', { name: 'Read with AI' }))
+    }
+    vi.mocked(downloadTemplate).mockResolvedValueOnce(null)
+    await run()
+    expect(await screen.findByText(/Upload the blank Delta Green sheet first/)).toBeInTheDocument()
+    vi.mocked(photosToPdf).mockResolvedValueOnce(new Uint8Array(21 * 1024 * 1024))
+    await run()
+    expect(await screen.findByText(/too big to send/)).toBeInTheDocument()
+    vi.mocked(waitForSheetRead).mockRejectedValueOnce(new Error('Claude declined to read this sheet.'))
+    await run()
+    expect(await screen.findByText('Claude declined to read this sheet.')).toBeInTheDocument()
+    vi.mocked(startSheetRead).mockRejectedValueOnce('odd')
+    await run()
+    expect(await screen.findByText('The AI read failed.')).toBeInTheDocument()
     expect(onImported).not.toHaveBeenCalled()
   })
 })
