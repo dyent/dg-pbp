@@ -4,7 +4,9 @@ import { useEscapeToClose } from '../../../hooks/useEscapeToClose'
 import { useFocusTrap } from '../../../hooks/useFocusTrap'
 import { useAuthorLookup } from '../../ext/authorship/authorshipContext'
 import { useCharacterList } from '../../ext/characters/useCharacterList'
-import { BTN_SECONDARY } from '../../ext/characters/ui'
+import { createMyCharacter } from '../../ext/characters/characterApi'
+import { BTN_PRIMARY, BTN_SECONDARY, INPUT } from '../../ext/characters/ui'
+import { useToast } from '../../../contexts/ToastContext'
 import { useCampaignSystem } from '../../ext/systems/campaignSystemContext'
 import { sheetSystemFor } from '../../ext/systems/systems'
 import { SystemSheet } from '../../ext/systems/SystemSheet'
@@ -108,9 +110,7 @@ function MySheetDialog({ channelId, myUserId, isArchived, onClose }: { channelId
               <div className="h-10 rounded bg-surface-200 dark:bg-surface-700" />
             </div>
           ) : !selected ? (
-            <p className="py-8 text-center text-sm text-surface-500 dark:text-surface-400">
-              You don't have a character in this campaign yet. Your GM sets that up in the Characters panel.
-            </p>
+            <CreateMyCharacter channelId={channelId} disabled={isArchived} onCreated={reload} />
           ) : (
             <>
               {mine.length > 1 && (
@@ -148,6 +148,47 @@ function MySheetDialog({ channelId, myUserId, isArchived, onClose }: { channelId
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** A player without a character makes one here (DECISIONS.md #59), then fills in its sheet. */
+function CreateMyCharacter({ channelId, disabled, onCreated }: { channelId: string; disabled: boolean; onCreated: () => void }) {
+  const { addToast } = useToast()
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!name.trim()) return
+    setBusy(true)
+    try {
+      await createMyCharacter(channelId, name)
+      addToast(`${name.trim()} created. Now create their sheet.`, 'success')
+      onCreated()
+    } catch (err) {
+      addToast(err instanceof Error ? err.message : 'Could not create the character.', 'error')
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="mx-auto max-w-sm space-y-3 py-8 text-center">
+      <p className="text-sm text-surface-600 dark:text-surface-400">You don't have a character in this campaign yet.</p>
+      {!disabled && (
+        <form onSubmit={e => void submit(e)} aria-label="Create my character" className="flex gap-2">
+          <input
+            value={name}
+            onChange={e => setName(e.target.value)}
+            maxLength={100}
+            placeholder="Your character's name"
+            aria-label="Your character's name"
+            className={`${INPUT} min-w-0 flex-1`}
+          />
+          <button type="submit" className={BTN_PRIMARY} disabled={busy || !name.trim()}>
+            {busy ? 'Creating…' : 'Create my character'}
+          </button>
+        </form>
+      )}
+      <p className="text-xs text-surface-500 dark:text-surface-400">Or ask your GM to set one up for you.</p>
     </div>
   )
 }

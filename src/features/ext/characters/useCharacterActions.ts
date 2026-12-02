@@ -14,6 +14,8 @@ export function useCharacterActions(channelId: string, userId: string | undefine
         if (!userId) throw new Error('You need to be signed in.')
         return api.createCharacter(channelId, kind, name, userId)
       },
+      /** A player creates their own PC. */
+      createMine: (name: string) => api.createMyCharacter(channelId, name),
       updateCharacter: api.updateCharacter,
       updateMyCharacter: api.updateMyCharacter,
       deleteCharacter: api.deleteCharacter,

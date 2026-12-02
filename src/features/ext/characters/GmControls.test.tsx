@@ -13,6 +13,7 @@ const npc: CharacterSummary = { ...pc, id: 'n1', kind: 'npc', name: 'Dr Hale', o
 function actionsMock(): CharacterActions {
   return {
     create: vi.fn(),
+    createMine: vi.fn(),
     updateCharacter: vi.fn().mockResolvedValue(undefined),
     updateMyCharacter: vi.fn(),
     deleteCharacter: vi.fn().mockResolvedValue(undefined),

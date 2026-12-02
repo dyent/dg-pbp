@@ -116,6 +116,13 @@ export async function createCharacter(
   return (data as { id: string }).id
 }
 
+/** A player creates a PC for themselves (DECISIONS.md #59); the database makes it theirs. */
+export async function createMyCharacter(channelId: string, name: string): Promise<string> {
+  const { data, error } = await supabase.rpc('ext_create_my_character', { p_channel_id: channelId, p_name: name.trim() })
+  if (error) fail(error)
+  return data as string
+}
+
 export interface GmCharacterPatch {
   name?: string
   portrait_url?: string | null

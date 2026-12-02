@@ -16,8 +16,21 @@ the campaign has it. On a phone the panel fills the screen: tap a character to o
   play* when you can't see the status), the status (e.g. *Backup*, *Missing*), the player's name,
   and **Hidden** (GM only) for characters players can't see yet.
 - Players see their own PCs under **Your characters**, then every revealed character.
-- GM extras: a search box (names and aliases), a tag filter on the NPC tab, and a box at the bottom
-  to add a PC or NPC.
+- GM extras: a search box (names and aliases) and a tag filter on the NPC tab.
+
+## Adding characters
+
+*Updated 2026-12-02 (DECISIONS.md #59).*
+
+- **GM:** **+ New PC** / **+ New NPC** at the top of the list opens a short form: type the name,
+  then **Create** (or **Cancel**). Give a new PC to a player with the Role setting.
+- **Players** create their own characters: **+ Create my character** at the top of the PCs tab, or
+  the form in **My sheet** when they have none yet. It is theirs straight away and in play. If
+  they have no active PC it becomes active (and they post as it); otherwise it waits in Reserve, so
+  their current character stays active. Like any new character it is hidden from the other
+  players until the GM reveals it. The GM sees it in the list and its history says who created it,
+  and can edit, retire or delete it as usual. The usual limits apply (one active PC, three in
+  Reserve).
 
 ## Posting as
 

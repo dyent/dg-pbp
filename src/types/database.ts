@@ -3817,6 +3817,10 @@ export type Database = {
           found_day: number
         }[]
       }
+      ext_create_my_character: {
+        Args: { p_channel_id: string; p_name: string }
+        Returns: string
+      }
       ext_delete_campaign_file: {
         Args: { p_file_id: string }
         Returns: string[]

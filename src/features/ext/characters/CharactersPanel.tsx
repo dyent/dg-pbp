@@ -47,7 +47,7 @@ export function CharactersPanel({ channelId, isGM, isArchived, myUserId, players
 
   const handleCreate = async (newKind: CharacterKind, name: string) => {
     try {
-      const id = await actions.create(newKind, name)
+      const id = isGM ? await actions.create(newKind, name) : await actions.createMine(name)
       addToast(`${name} added.`, 'success')
       reload()
       setSelectedId(id)
@@ -122,7 +122,7 @@ export function CharactersPanel({ channelId, isGM, isArchived, myUserId, players
                   characters={characters}
                   tags={tags}
                   isGM={isGM}
-                  canCreate={isGM && !isArchived}
+                  canCreate={!isArchived && (isGM || kind === 'pc')}
                   kind={kind}
                   onKindChange={setKind}
                   selectedId={selectedId}

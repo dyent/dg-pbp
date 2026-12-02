@@ -53,6 +53,7 @@ revealed (fixed 2026-11-23, `*_ext_fix_unowned_pc_visibility.sql`).
 | Which PC a player posts as | Follows the active PC | Their one active PC, or their own name when none is active | No | No |
 | Tick boxes on the sheet (failed skills, SAN-loss incidents, first aid) from the view | Yes | Yes (PC in play) | No | No |
 | Add history notes | Yes | No | No | No |
+| Create a PC for themselves (`ext_create_my_character`: theirs, in play, hidden until revealed) | Yes (any PC, any NPC) | Yes (own PCs, any time) | No | No |
 | Create / edit a PC's sheet; quick HP / WP / SAN (`dg_set_pool`) or HP / Luck / Humanity / armour SP (`cpr_set_value`) | Yes | Yes (PC in play) | No | No |
 | NPC stat block; remove any sheet | Yes | No | No | No |
 | Clocks: see | All | Shared (*Everyone*) clocks | Shared clocks | No |

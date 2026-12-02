@@ -54,6 +54,7 @@ const reload = vi.fn()
 function actionsMock(overrides: Partial<CharacterActions> = {}): CharacterActions {
   return {
     create: vi.fn(),
+    createMine: vi.fn(),
     updateCharacter: vi.fn().mockResolvedValue(undefined),
     updateMyCharacter: vi.fn().mockResolvedValue(undefined),
     deleteCharacter: vi.fn(),

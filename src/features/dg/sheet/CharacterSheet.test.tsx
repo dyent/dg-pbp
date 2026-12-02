@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ToastProvider } from '../../../contexts/ToastContext'
 import { PostAuthorshipContext } from '../../ext/authorship/authorshipContext'
 import { useCharacterList } from '../../ext/characters/useCharacterList'
+import { createMyCharacter } from '../../ext/characters/characterApi'
 import { CampaignSystemProvider } from '../../ext/systems/campaignSystemContext'
 import { CharacterSheet } from './CharacterSheet'
 import { MySheetButton } from './MySheetButton'
@@ -15,6 +16,7 @@ import type { CharacterSummary } from '../../ext/characters/characterModel'
 vi.mock('./useSheet', () => ({ useSheet: vi.fn() }))
 vi.mock('./rollApi', async importOriginal => ({ ...(await importOriginal<typeof import('./rollApi')>()), rollDg: vi.fn() }))
 vi.mock('../../ext/characters/useCharacterList', () => ({ useCharacterList: vi.fn() }))
+vi.mock('../../ext/characters/characterApi', () => ({ createMyCharacter: vi.fn() }))
 
 const calc = { hpMax: 12, wpMax: 13, sanStart: 65, sanMax: 99, breakingPointStart: 52 }
 const reload = vi.fn()
@@ -384,6 +386,38 @@ describe('MySheetButton', () => {
     renderButton()
     fireEvent.click(screen.getByRole('button', { name: 'My sheet' }))
     expect(screen.getByText(/don't have a character in this campaign yet/)).toBeInTheDocument()
+  })
+
+  it('lets a player without a character create one, then reloads', async () => {
+    vi.mocked(createMyCharacter).mockResolvedValueOnce('c9')
+    mockList([])
+    renderButton()
+    fireEvent.click(screen.getByRole('button', { name: 'My sheet' }))
+    fireEvent.change(screen.getByLabelText("Your character's name"), { target: { value: ' Vex ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create my character' }))
+    await waitFor(() => expect(createMyCharacter).toHaveBeenCalledWith('ch1', ' Vex '))
+    expect(await screen.findByText('Vex created. Now create their sheet.')).toBeInTheDocument()
+    expect(reload).toHaveBeenCalled()
+  })
+
+  it('reports a failed character creation, and offers none in archived campaigns', async () => {
+    vi.mocked(createMyCharacter).mockRejectedValueOnce(new Error('Not allowed'))
+    mockList([])
+    const { unmount } = render(
+      <ToastProvider>
+        <CampaignSystemProvider system="delta_green">
+          <MySheetButton channelId="ch1" myUserId="u1" isGM={false} isArchived={false} />
+        </CampaignSystemProvider>
+      </ToastProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'My sheet' }))
+    fireEvent.change(screen.getByLabelText("Your character's name"), { target: { value: 'Vex' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create my character' }))
+    expect(await screen.findByText('Not allowed')).toBeInTheDocument()
+    unmount()
+    renderButton({ isArchived: true })
+    fireEvent.click(screen.getByRole('button', { name: 'My sheet' }))
+    expect(screen.queryByLabelText("Your character's name")).not.toBeInTheDocument()
   })
 
   it('shows loading and error states', () => {

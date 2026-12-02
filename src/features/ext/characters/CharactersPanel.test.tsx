@@ -31,7 +31,7 @@ vi.mock('./PostingAsSwitcher', () => ({
 const reyes: CharacterSummary = { id: 'c1', kind: 'pc', inPlay: true, name: 'Agent Reyes', portraitUrl: null, status: 'active', ownerId: 'u1', isMine: false, updatedAt: 't' }
 
 const reload = vi.fn()
-const actions = { create: vi.fn(), setMyStatus: vi.fn().mockResolvedValue(undefined) }
+const actions = { create: vi.fn(), createMine: vi.fn(), setMyStatus: vi.fn().mockResolvedValue(undefined) }
 
 function mockList(overrides: Partial<ReturnType<typeof useCharacterList>> = {}) {
   vi.mocked(useCharacterList).mockReturnValue({ characters: [reyes], tags: [], loading: false, error: null, reload, ...overrides })
@@ -66,27 +66,41 @@ describe('CharactersPanel', () => {
   it('creates a character, then selects it', async () => {
     actions.create.mockResolvedValue('c1')
     renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: '+ New PC' }))
     fireEvent.change(screen.getByLabelText('New PC name'), { target: { value: 'Agent Reyes' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
     await waitFor(() => expect(actions.create).toHaveBeenCalledWith('pc', 'Agent Reyes'))
     expect(await screen.findByText('Agent Reyes added.')).toBeInTheDocument()
     expect(reload).toHaveBeenCalled()
     expect(screen.getByTestId('profile')).toBeInTheDocument()
   })
 
+  it('lets a player create their own character', async () => {
+    actions.createMine.mockResolvedValue('c2')
+    renderPanel({ isGM: false, myUserId: 'u1' })
+    fireEvent.click(screen.getByRole('button', { name: '+ Create my character' }))
+    fireEvent.change(screen.getByLabelText("Your character's name"), { target: { value: 'Vex' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+    await waitFor(() => expect(actions.createMine).toHaveBeenCalledWith('Vex'))
+    expect(actions.create).not.toHaveBeenCalled()
+    expect(await screen.findByText('Vex added.')).toBeInTheDocument()
+  })
+
   it('reports a failed create', async () => {
     actions.create.mockRejectedValue(new Error('Name taken'))
     renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: '+ New PC' }))
     fireEvent.change(screen.getByLabelText('New PC name'), { target: { value: 'X' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
     expect(await screen.findByText('Name taken')).toBeInTheDocument()
   })
 
   it('reports an unexpected create error generically', async () => {
     actions.create.mockRejectedValue('weird')
     renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: '+ New PC' }))
     fireEvent.change(screen.getByLabelText('New PC name'), { target: { value: 'X' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
     expect(await screen.findByText('Could not add the character.')).toBeInTheDocument()
   })
 

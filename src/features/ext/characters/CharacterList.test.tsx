@@ -71,31 +71,54 @@ describe('CharacterList', () => {
     expect(screen.queryByText('Sheriff Boyd')).not.toBeInTheDocument()
   })
 
-  it('adds a character and clears the box on success', async () => {
+  it('adds a character from the New NPC button, closing the form on success', async () => {
     const props = setup({ kind: 'npc' })
+    expect(screen.queryByLabelText('New NPC name')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '+ New NPC' }))
     const input = screen.getByLabelText('New NPC name')
+    expect(input).toHaveFocus()
     fireEvent.change(input, { target: { value: '  Agent Smith ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
     await waitFor(() => expect(props.onCreate).toHaveBeenCalledWith('npc', 'Agent Smith'))
-    await waitFor(() => expect(input).toHaveValue(''))
+    await waitFor(() => expect(screen.queryByLabelText('New NPC name')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: '+ New NPC' })).toBeInTheDocument()
+  })
+
+  it('cancels the new character form', () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: '+ New PC' }))
+    fireEvent.change(screen.getByLabelText('New PC name'), { target: { value: 'Half typed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ New PC' }))
+    expect(screen.getByLabelText('New PC name')).toHaveValue('')
+  })
+
+  it('lets a player create their own character', async () => {
+    const props = setup({ characters: [], isGM: false, canCreate: true })
+    fireEvent.click(screen.getByRole('button', { name: '+ Create my character' }))
+    expect(screen.getByText(/It's yours straight away/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText("Your character's name"), { target: { value: 'Vex' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+    await waitFor(() => expect(props.onCreate).toHaveBeenCalledWith('pc', 'Vex'))
   })
 
   it('keeps the name when adding fails, and ignores blank names', async () => {
     const props = setup({ onCreate: vi.fn().mockResolvedValue(false) })
+    fireEvent.click(screen.getByRole('button', { name: '+ New PC' }))
     const input = screen.getByLabelText('New PC name')
     fireEvent.submit(input.closest('form')!)
     expect(props.onCreate).not.toHaveBeenCalled()
     fireEvent.change(input, { target: { value: 'Agent Smith' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
     await waitFor(() => expect(props.onCreate).toHaveBeenCalled())
     expect(input).toHaveValue('Agent Smith')
   })
 
   it('shows player empty states without GM tools', () => {
     setup({ characters: [], isGM: false, canCreate: false })
-    expect(screen.getByText(/Your GM will set your character up/)).toBeInTheDocument()
+    expect(screen.getByText(/wait for your GM to set one up/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Search characters')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Create my character' })).not.toBeInTheDocument()
   })
 
   it.each([

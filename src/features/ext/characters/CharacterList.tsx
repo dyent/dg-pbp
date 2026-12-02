@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { HiddenBadge, Portrait, RoleBadge, StatusBadge } from './CharacterBadges'
 import { LIMITS, type CharacterKind, type CharacterSummary, type Tag } from './characterModel'
-import { BTN_PRIMARY, INPUT, SECTION_TITLE } from './ui'
+import { BTN_PRIMARY, BTN_SECONDARY, INPUT, SECTION_TITLE } from './ui'
 
 interface CharacterListProps {
   characters: CharacterSummary[]
@@ -32,6 +32,12 @@ export function CharacterList({
   const [tagFilter, setTagFilter] = useState('')
   const [newName, setNewName] = useState('')
   const [creating, setCreating] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const nameRef = useRef<HTMLInputElement>(null)
+  // Opening the form puts the cursor in the name box.
+  useEffect(() => {
+    if (adding) nameRef.current?.focus()
+  }, [adding])
 
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -58,8 +64,15 @@ export function CharacterList({
     setCreating(true)
     const ok = await onCreate(kind, name)
     setCreating(false)
-    if (ok) setNewName('')
+    if (ok) {
+      setNewName('')
+      setAdding(false)
+    }
   }
+
+  // GM: a new PC or NPC. Player: a PC of their own (DECISIONS.md #59).
+  const addLabel = isGM ? (kind === 'pc' ? '+ New PC' : '+ New NPC') : '+ Create my character'
+  const nameLabel = isGM ? (kind === 'pc' ? 'New PC name' : 'New NPC name') : 'Your character\'s name'
 
   const renderRow = (c: CharacterSummary) => (
     <li key={c.id}>
@@ -108,6 +121,41 @@ export function CharacterList({
         ))}
       </div>
 
+      {canCreate && (
+        <div className="mb-3">
+          {adding ? (
+            <form onSubmit={handleCreate} aria-label="New character" className="space-y-2 rounded-md border border-primary-200 p-2 dark:border-primary-800">
+              <input
+                ref={nameRef}
+                value={newName}
+                onChange={e => setNewName(e.target.value)}
+                maxLength={LIMITS.name}
+                placeholder={nameLabel}
+                aria-label={nameLabel}
+                className={INPUT}
+              />
+              {!isGM && (
+                <p className="text-xs text-surface-500 dark:text-surface-400">
+                  It's yours straight away. Your GM sees it and can change it; others see it once the GM reveals it.
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <button type="button" className={BTN_SECONDARY} onClick={() => { setAdding(false); setNewName('') }} disabled={creating}>
+                  Cancel
+                </button>
+                <button type="submit" disabled={creating || !newName.trim()} className={BTN_PRIMARY}>
+                  {creating ? 'Creating…' : 'Create'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button type="button" className={`${BTN_PRIMARY} w-full`} onClick={() => setAdding(true)}>
+              {addLabel}
+            </button>
+          )}
+        </div>
+      )}
+
       {isGM && (
         <div className="mb-3 space-y-2">
           <input
@@ -138,10 +186,10 @@ export function CharacterList({
               ? 'No characters match.'
               : kind === 'pc'
                 ? isGM
-                  ? 'No PCs yet. Add one below, then give it to a player with the Role setting.'
-                  : 'No PCs to show yet. Your GM will set your character up.'
+                  ? 'No PCs yet. Use + New PC above, then give it to a player with the Role setting (or players create their own).'
+                  : 'No PCs to show yet. Create your character with the button above, or wait for your GM to set one up.'
                 : isGM
-                  ? 'No NPCs yet. Add one below.'
+                  ? 'No NPCs yet. Use + New NPC above.'
                   : 'No NPCs revealed yet.'}
           </p>
         ) : (
@@ -158,21 +206,6 @@ export function CharacterList({
         )}
       </div>
 
-      {canCreate && (
-        <form onSubmit={handleCreate} className="mt-3 flex gap-2 border-t border-surface-100 pt-3 dark:border-surface-700">
-          <input
-            value={newName}
-            onChange={e => setNewName(e.target.value)}
-            maxLength={LIMITS.name}
-            placeholder={kind === 'pc' ? 'New PC name' : 'New NPC name'}
-            aria-label={kind === 'pc' ? 'New PC name' : 'New NPC name'}
-            className={`${INPUT} min-w-0 flex-1`}
-          />
-          <button type="submit" disabled={creating || !newName.trim()} className={BTN_PRIMARY}>
-            {creating ? 'Adding…' : 'Add'}
-          </button>
-        </form>
-      )}
     </div>
   )
 }
