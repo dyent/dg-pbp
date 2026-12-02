@@ -207,6 +207,7 @@ export function CharacterProfile({
               canEdit={canEdit}
               isGM={isGM}
               onEditingChange={setSheetEditing}
+              who={{ name: character.name, aliases: character.aliases ?? [] }}
             />
           ) : error ? (
             <div role="alert" className="flex items-center justify-between rounded bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">

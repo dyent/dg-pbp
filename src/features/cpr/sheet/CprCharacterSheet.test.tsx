@@ -1,6 +1,6 @@
 // cspell:words Cyberaudio Cybereye Cyberarm Cyberleg Fashionware fashionware Borgware borgware Lifepath lifepath Armorjack Cyberaudio cyberdeck Netrunner netrunner Streetslang specialisation specialisations autofire Autofire Moto Vexx
 // cspell:words Armorjack cyberware Cyberware
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../../contexts/ToastContext'
 import { CampaignSystemProvider } from '../../ext/systems/campaignSystemContext'
@@ -12,6 +12,15 @@ import { rollCpr } from './rollApi'
 
 vi.mock('./useCprSheet', () => ({ useCprSheet: vi.fn() }))
 vi.mock('./rollApi', async importOriginal => ({ ...(await importOriginal<typeof import('./rollApi')>()), rollCpr: vi.fn() }))
+const pdfImport = vi.hoisted(() => ({ sheet: null as unknown }))
+vi.mock('../../ext/sheetPdf/SheetPdfButtons', () => ({
+  ImportPdfButton: ({ onImported }: { onImported: (sheet: unknown, notes: string[]) => void }) => (
+    <button type="button" onClick={() => onImported(pdfImport.sheet, ['Check the Bonds.'])}>
+      Import PDF
+    </button>
+  ),
+  ExportPdfButton: ({ who }: { who: { name: string } }) => <span>Export PDF for {who.name || '(no name)'}</span>,
+}))
 
 const calc = { hpMax: 45, seriouslyWounded: 23, deathSave: 6, humanityMax: 50 }
 const reload = vi.fn()
@@ -387,5 +396,50 @@ describe('SystemSheet', () => {
       </CampaignSystemProvider>,
     )
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('CprCharacterSheet PDF import and export', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    create.mockResolvedValue(undefined)
+    save.mockResolvedValue(undefined)
+    pdfImport.sheet = { ...newCprSheet(), handle: 'Imported Vex' }
+  })
+
+  it('opens an imported PDF in the editor and saves it over the sheet', async () => {
+    mockSheet({ row: row(vex()) })
+    const props = renderSheet({ who: { name: 'Vex', aliases: [] } })
+    expect(screen.getByText('Export PDF for Vex')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Import PDF' }))
+    expect(screen.getByText(/Check it, then Save to replace the current sheet/)).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Imported Vex')).toBeInTheDocument()
+    expect(props.onEditingChange).toHaveBeenLastCalledWith(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ handle: 'Imported Vex' })))
+    await waitFor(() => expect(screen.queryByText('Check the Bonds.')).not.toBeInTheDocument())
+  })
+
+  it('creates the sheet from an import when there is none, and cancels without saving', async () => {
+    mockSheet({ row: null })
+    renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: 'Import PDF' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Create Cyberpunk RED sheet' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Import PDF' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ handle: 'Imported Vex' })))
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('offers no PDF buttons for NPC stat blocks, and no import without edit rights', () => {
+    mockSheet({ row: row(newCprNpc()) })
+    renderSheet({ kind: 'npc', isGM: true })
+    expect(screen.queryByText(/Export PDF/)).not.toBeInTheDocument()
+    cleanup()
+    mockSheet({ row: row(vex()) })
+    renderSheet({ canEdit: false })
+    expect(screen.queryByRole('button', { name: 'Import PDF' })).not.toBeInTheDocument()
+    expect(screen.getByText('Export PDF for (no name)')).toBeInTheDocument()
   })
 })

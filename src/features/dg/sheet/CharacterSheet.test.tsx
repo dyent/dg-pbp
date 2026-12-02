@@ -17,6 +17,15 @@ vi.mock('./useSheet', () => ({ useSheet: vi.fn() }))
 vi.mock('./rollApi', async importOriginal => ({ ...(await importOriginal<typeof import('./rollApi')>()), rollDg: vi.fn() }))
 vi.mock('../../ext/characters/useCharacterList', () => ({ useCharacterList: vi.fn() }))
 vi.mock('../../ext/characters/characterApi', () => ({ createMyCharacter: vi.fn() }))
+const pdfImport = vi.hoisted(() => ({ sheet: null as unknown }))
+vi.mock('../../ext/sheetPdf/SheetPdfButtons', () => ({
+  ImportPdfButton: ({ onImported }: { onImported: (sheet: unknown, notes: string[]) => void }) => (
+    <button type="button" onClick={() => onImported(pdfImport.sheet, ['Check the Bonds.'])}>
+      Import PDF
+    </button>
+  ),
+  ExportPdfButton: ({ who }: { who: { name: string } }) => <span>Export PDF for {who.name || '(no name)'}</span>,
+}))
 
 const calc = { hpMax: 12, wpMax: 13, sanStart: 65, sanMax: 99, breakingPointStart: 52 }
 const reload = vi.fn()
@@ -433,5 +442,58 @@ describe('MySheetButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'My sheet' }))
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(reload).toHaveBeenCalled()
+  })
+})
+
+describe('CharacterSheet PDF import and export', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    const imported = newAgentSheet()
+    imported.personal.profession = 'Imported Agent'
+    pdfImport.sheet = imported
+  })
+
+  it('opens an imported PDF in the editor and saves it over the sheet', async () => {
+    save.mockResolvedValue(undefined)
+    mockSheet({ row: agentRow })
+    const props = renderSheet({ who: { name: 'Agent Reyes', aliases: [] } })
+    expect(screen.getByText('Export PDF for Agent Reyes')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Import PDF' }))
+    expect(screen.getByText(/Check it, then Save to replace the current sheet/)).toBeInTheDocument()
+    expect(screen.getByText('Check the Bonds.')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Imported Agent')).toBeInTheDocument()
+    expect(props.onEditingChange).toHaveBeenLastCalledWith(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ personal: expect.objectContaining({ profession: 'Imported Agent' }) })))
+    await waitFor(() => expect(screen.queryByText('Check the Bonds.')).not.toBeInTheDocument())
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('creates the sheet from an import when there is none, and cancels without saving', async () => {
+    create.mockResolvedValue(undefined)
+    mockSheet({ row: null })
+    renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: 'Import PDF' }))
+    expect(screen.queryByText(/to replace the current sheet/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Create Delta Green sheet' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Import PDF' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ format: 'agent' })))
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('offers no import to viewers who cannot edit, and no PDF for NPC stat blocks', () => {
+    mockSheet({ row: agentRow })
+    renderSheet({ canEdit: false })
+    expect(screen.queryByRole('button', { name: 'Import PDF' })).not.toBeInTheDocument()
+    expect(screen.getByText('Export PDF for (no name)')).toBeInTheDocument()
+  })
+
+  it('offers no PDF buttons for an NPC stat block', () => {
+    mockSheet({ row: { ...agentRow, data: newNpcBlock() } })
+    renderSheet({ kind: 'npc', isGM: true })
+    expect(screen.queryByRole('button', { name: 'Import PDF' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Export PDF/)).not.toBeInTheDocument()
   })
 })

@@ -1,5 +1,6 @@
 import { CprCharacterSheet } from '../../cpr/sheet/CprCharacterSheet'
 import { CharacterSheet } from '../../dg/sheet/CharacterSheet'
+import type { SheetOwner } from '../sheetPdf/pdfForm'
 import { useCampaignSystem } from './campaignSystemContext'
 import { sheetSystemFor } from './systems'
 
@@ -10,6 +11,8 @@ interface SystemSheetProps {
   canEdit: boolean
   isGM: boolean
   onEditingChange?: (editing: boolean) => void
+  /** Name and aliases for PDF export. */
+  who?: SheetOwner
 }
 
 /** The character sheet for the campaign's game system (nothing for systems without one). */

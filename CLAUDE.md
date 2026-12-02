@@ -113,7 +113,7 @@ Upstream's suite originally had 12 Windows-only failures. We fixed them with sma
 test edits (listed in `docs/delta-green/UPSTREAM-TOUCHPOINTS.md`). The baseline is now **fully
 green**:
 
-- `npm run test:coverage`: 4,121 passed, 11 skipped after player-made characters (#59)
+- `npm run test:coverage`: 4,162 passed, 11 skipped after sheet PDFs (#60)
   (`scripts/usage-report/run.test.ts`, skipped on Windows only), ~96% line coverage. Thresholds:
   80% lines/functions/statements, 81% branches.
 - `npx supabase test db`: 958 database tests pass.
@@ -141,7 +141,7 @@ local auth admin API.
 **Database tests need a clean database.** The Playwright E2E run (pre-push) leaves listed test
 campaigns behind, which makes upstream's public-directory pgTAP tests fail. Run
 `npm run supabase:reset` before `npx supabase test db`. Baseline after the Phase 3 follow-ups:
-1,551 database tests (all green on a clean database), plus 30 for the Cyberpunk RED sheet (#54) and 35 for sheet rolls (#55) and 16 for Clocks (#57) and 13 for player-made characters (#59). The server can have only one server admin:
+1,551 database tests (all green on a clean database), plus 30 for the Cyberpunk RED sheet (#54) and 35 for sheet rolls (#55) and 16 for Clocks (#57) and 13 for player-made characters (#59) and 10 for sheet templates (#60). The server can have only one server admin:
 upstream's admin tests fail while a local account is server admin (the local test GM is, for AI),
 so switch it off for the full run (`update profiles set server_admin = false where server_admin;`)
 and back on afterwards. Who-can-see-what is documented in `docs/delta-green/PERMISSIONS.md`; keep it

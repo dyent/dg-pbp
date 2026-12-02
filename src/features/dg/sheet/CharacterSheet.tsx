@@ -4,10 +4,14 @@ import { useToast } from '../../../contexts/ToastContext'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY } from '../../ext/characters/ui'
 import { RollDialog } from '../../ext/rolls/RollDialog'
 import { useCampaignRoom } from '../../ext/systems/campaignSystemContext'
+import type { SheetOwner } from '../../ext/sheetPdf/pdfForm'
+import { ExportPdfButton, ImportPdfButton } from '../../ext/sheetPdf/SheetPdfButtons'
+import { ImportedNotes } from '../../ext/sheetPdf/ImportedNotes'
+import { DG_PDF } from './dgPdf'
 import { DG_MODIFIERS, dgSummary, rollDg, type DgRollTarget } from './rollApi'
 import { NpcBlockEditor, SheetEditor } from './SheetEditor'
 import { NpcBlockView, SheetView, type PoolChange } from './SheetView'
-import { newAgentSheet, newNpcBlock, parseSheet, type SheetData } from './sheetModel'
+import { newAgentSheet, newNpcBlock, parseSheet, type AgentSheet, type SheetData } from './sheetModel'
 import { useSheet } from './useSheet'
 
 interface CharacterSheetProps {
@@ -18,6 +22,8 @@ interface CharacterSheetProps {
   canEdit: boolean
   isGM: boolean
   onEditingChange?: (editing: boolean) => void
+  /** Name and aliases for the official PDF's name boxes. */
+  who?: SheetOwner
 }
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -26,7 +32,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
  * A character's Delta Green sheet (PC) or stat block (NPC): view, create, edit,
  * remove. PCs that became NPCs keep their full sheet.
  */
-export function CharacterSheet({ channelId, characterId, kind, canEdit, isGM, onEditingChange }: CharacterSheetProps) {
+export function CharacterSheet({ channelId, characterId, kind, canEdit, isGM, onEditingChange, who }: CharacterSheetProps) {
   const { row, loading, error, reload, create, save, remove, setPool } = useSheet(characterId, channelId)
   const { addToast } = useToast()
   const [editing, setEditing] = useState(false)
@@ -37,10 +43,13 @@ export function CharacterSheet({ channelId, characterId, kind, canEdit, isGM, on
   const noun = kind === 'pc' ? 'sheet' : 'stat block'
   const roomId = useCampaignRoom()
   const [rolling, setRolling] = useState<DgRollTarget | null>(null)
+  // A sheet read from a PDF, open in the editor until saved or cancelled.
+  const [imported, setImported] = useState<{ sheet: AgentSheet; notes: string[] } | null>(null)
+  const owner = who ?? { name: '', aliases: [] }
 
   useEffect(() => {
-    onEditingChange?.(editing)
-  }, [editing, onEditingChange])
+    onEditingChange?.(editing || imported !== null)
+  }, [editing, imported, onEditingChange])
 
   const run = async (action: () => Promise<void>, success: string) => {
     setBusy(true)
@@ -77,6 +86,27 @@ export function CharacterSheet({ channelId, characterId, kind, canEdit, isGM, on
     )
   }
 
+  if (imported) {
+    return (
+      <div className="space-y-3">
+        <ImportedNotes notes={imported.notes} replacing={row !== null} />
+        <SheetEditor
+          sheet={imported.sheet}
+          saving={busy}
+          onCancel={() => setImported(null)}
+          onSave={async next => {
+            const ok = await run(() => (row ? save(next) : create(next)), 'Sheet saved.')
+            if (ok) setImported(null)
+          }}
+        />
+      </div>
+    )
+  }
+
+  const importButton = canEdit && kind === 'pc' && (
+    <ImportPdfButton adapter={DG_PDF} disabled={busy} onImported={(sheet, notes) => setImported({ sheet, notes })} />
+  )
+
   if (!row) {
     if (!canEdit) return <p className="text-sm text-surface-500 dark:text-surface-400">No {noun} yet.</p>
     return (
@@ -86,14 +116,17 @@ export function CharacterSheet({ channelId, characterId, kind, canEdit, isGM, on
             ? 'No Delta Green sheet yet. It starts with every skill at its base value.'
             : 'No stats yet. Not every NPC needs them; add a short stat block when one does.'}
         </p>
-        <button
-          type="button"
-          className={BTN_PRIMARY}
-          disabled={busy}
-          onClick={() => void run(() => create(kind === 'pc' ? newAgentSheet() : newNpcBlock()), kind === 'pc' ? 'Sheet created.' : 'Stat block added.')}
-        >
-          {kind === 'pc' ? 'Create Delta Green sheet' : 'Add stats'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={BTN_PRIMARY}
+            disabled={busy}
+            onClick={() => void run(() => create(kind === 'pc' ? newAgentSheet() : newNpcBlock()), kind === 'pc' ? 'Sheet created.' : 'Stat block added.')}
+          >
+            {kind === 'pc' ? 'Create Delta Green sheet' : 'Add stats'}
+          </button>
+          {importButton}
+        </div>
       </div>
     )
   }
@@ -147,7 +180,9 @@ export function CharacterSheet({ channelId, characterId, kind, canEdit, isGM, on
           {kind === 'npc' && isGM && 'GM only. '}
           {row.updatedAt && <>Last saved {dateFormat.format(new Date(row.updatedAt))}.</>}
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
+          {sheet.format === 'agent' && importButton}
+          {sheet.format === 'agent' && <ExportPdfButton adapter={DG_PDF} sheet={sheet} who={owner} />}
           {canEdit && (
             <button type="button" className={BTN_PRIMARY} onClick={() => setEditing(true)}>
               Edit {noun}

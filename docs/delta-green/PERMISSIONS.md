@@ -56,6 +56,9 @@ revealed (fixed 2026-11-23, `*_ext_fix_unowned_pc_visibility.sql`).
 | Create a PC for themselves (`ext_create_my_character`: theirs, in play, hidden until revealed) | Yes (any PC, any NPC) | Yes (own PCs, any time) | No | No |
 | Create / edit a PC's sheet; quick HP / WP / SAN (`dg_set_pool`) or HP / Luck / Humanity / armour SP (`cpr_set_value`) | Yes | Yes (PC in play) | No | No |
 | NPC stat block; remove any sheet | Yes | No | No | No |
+| Import a PC sheet from a filled-in official PDF (read in the browser, opens in the editor; saved like an edit) | Yes | Yes | No | No |
+| Export a sheet as the official PDF (filled in the browser) | Yes | Yes | If they can still see the sheet | Only sheets they can see |
+| Blank official sheets (`ext-sheet-templates` storage): download / upload or replace | Download; upload only as server admin | Download | Download | Download (signed-out visitors: nothing) |
 | Clocks: see | All | Shared (*Everyone*) clocks | Shared clocks | No |
 | Clocks: add, tick, edit, remove, post in chat | Yes | No | No | No |
 | Roll from a sheet (`dg_roll`, `cpr_roll`), posted in a room they can see | Yes (any sheet; may roll secretly) | Yes (own PC in play; never secretly) | No | No |

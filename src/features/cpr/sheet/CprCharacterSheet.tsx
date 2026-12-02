@@ -4,10 +4,14 @@ import { useToast } from '../../../contexts/ToastContext'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY } from '../../ext/characters/ui'
 import { RollDialog, type RollRequest } from '../../ext/rolls/RollDialog'
 import { useCampaignRoom } from '../../ext/systems/campaignSystemContext'
+import type { SheetOwner } from '../../ext/sheetPdf/pdfForm'
+import { ExportPdfButton, ImportPdfButton } from '../../ext/sheetPdf/SheetPdfButtons'
+import { ImportedNotes } from '../../ext/sheetPdf/ImportedNotes'
+import { CPR_PDF } from './cprPdf'
 import { cprSummary, rollCpr, type CprRollTarget } from './rollApi'
 import { CprNpcEditor, CprSheetEditor } from './CprSheetEditor'
 import { CprNpcView, CprSheetView, type QuickChange } from './CprSheetView'
-import { newCprNpc, newCprSheet, parseCpr, type CprData } from './cprModel'
+import { newCprNpc, newCprSheet, parseCpr, type CprData, type CprSheet } from './cprModel'
 import { useCprSheet } from './useCprSheet'
 
 interface CprCharacterSheetProps {
@@ -18,6 +22,8 @@ interface CprCharacterSheetProps {
   canEdit: boolean
   isGM: boolean
   onEditingChange?: (editing: boolean) => void
+  /** Name and aliases for the official PDF's name boxes. */
+  who?: SheetOwner
 }
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -26,7 +32,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
  * A character's Cyberpunk RED sheet (PC) or stat block (NPC): view, create,
  * edit, remove. Same flow as the Delta Green CharacterSheet.
  */
-export function CprCharacterSheet({ channelId, characterId, kind, canEdit, isGM, onEditingChange }: CprCharacterSheetProps) {
+export function CprCharacterSheet({ channelId, characterId, kind, canEdit, isGM, onEditingChange, who }: CprCharacterSheetProps) {
   const { row, loading, error, reload, create, save, remove, setValue } = useCprSheet(characterId, channelId)
   const { addToast } = useToast()
   const [editing, setEditing] = useState(false)
@@ -35,10 +41,13 @@ export function CprCharacterSheet({ channelId, characterId, kind, canEdit, isGM,
   const noun = kind === 'pc' ? 'sheet' : 'stat block'
   const roomId = useCampaignRoom()
   const [rolling, setRolling] = useState<CprRollTarget | null>(null)
+  // A sheet read from a PDF, open in the editor until saved or cancelled.
+  const [imported, setImported] = useState<{ sheet: CprSheet; notes: string[] } | null>(null)
+  const owner = who ?? { name: '', aliases: [] }
 
   useEffect(() => {
-    onEditingChange?.(editing)
-  }, [editing, onEditingChange])
+    onEditingChange?.(editing || imported !== null)
+  }, [editing, imported, onEditingChange])
 
   const run = async (action: () => Promise<void>, success: string) => {
     setBusy(true)
@@ -75,6 +84,27 @@ export function CprCharacterSheet({ channelId, characterId, kind, canEdit, isGM,
     )
   }
 
+  if (imported) {
+    return (
+      <div className="space-y-3">
+        <ImportedNotes notes={imported.notes} replacing={row !== null} />
+        <CprSheetEditor
+          sheet={imported.sheet}
+          saving={busy}
+          onCancel={() => setImported(null)}
+          onSave={async next => {
+            const ok = await run(() => (row ? save(next) : create(next)), 'Sheet saved.')
+            if (ok) setImported(null)
+          }}
+        />
+      </div>
+    )
+  }
+
+  const importButton = canEdit && kind === 'pc' && (
+    <ImportPdfButton adapter={CPR_PDF} disabled={busy} onImported={(sheet, notes) => setImported({ sheet, notes })} />
+  )
+
   if (!row) {
     if (!canEdit) return <p className="text-sm text-surface-500 dark:text-surface-400">No {noun} yet.</p>
     return (
@@ -84,14 +114,17 @@ export function CprCharacterSheet({ channelId, characterId, kind, canEdit, isGM,
             ? 'No Cyberpunk RED sheet yet. It starts with every skill listed, the basic skills at level 2.'
             : 'No stats yet. Not every NPC needs them; add a short stat block when one does.'}
         </p>
-        <button
-          type="button"
-          className={BTN_PRIMARY}
-          disabled={busy}
-          onClick={() => void run(() => create(kind === 'pc' ? newCprSheet() : newCprNpc()), kind === 'pc' ? 'Sheet created.' : 'Stat block added.')}
-        >
-          {kind === 'pc' ? 'Create Cyberpunk RED sheet' : 'Add stats'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={BTN_PRIMARY}
+            disabled={busy}
+            onClick={() => void run(() => create(kind === 'pc' ? newCprSheet() : newCprNpc()), kind === 'pc' ? 'Sheet created.' : 'Stat block added.')}
+          >
+            {kind === 'pc' ? 'Create Cyberpunk RED sheet' : 'Add stats'}
+          </button>
+          {importButton}
+        </div>
       </div>
     )
   }
@@ -157,7 +190,9 @@ export function CprCharacterSheet({ channelId, characterId, kind, canEdit, isGM,
           {kind === 'npc' && isGM && 'GM only. '}
           {row.updatedAt && <>Last saved {dateFormat.format(new Date(row.updatedAt))}.</>}
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
+          {sheet.format === 'cpr' && importButton}
+          {sheet.format === 'cpr' && <ExportPdfButton adapter={CPR_PDF} sheet={sheet} who={owner} />}
           {canEdit && (
             <button type="button" className={BTN_PRIMARY} onClick={() => setEditing(true)}>
               Edit {noun}

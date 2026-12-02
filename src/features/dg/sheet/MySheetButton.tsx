@@ -143,6 +143,7 @@ function MySheetDialog({ channelId, myUserId, isArchived, onClose }: { channelId
                 canEdit={selected.inPlay && !isArchived}
                 isGM={false}
                 onEditingChange={handleEditingChange}
+                who={{ name: selected.name, aliases: selected.aliases ?? [] }}
               />
             </>
           )}

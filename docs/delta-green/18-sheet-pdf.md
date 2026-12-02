@@ -1,0 +1,72 @@
+# Character Sheets as PDFs: Import and Export
+
+*Built 2026-12-02. Decision: #60. Delta Green and Cyberpunk RED player-character sheets.*
+
+Players and GMs can fill a sheet from the **official fillable PDF**, and download any sheet as that
+same PDF, filled in and still editable.
+
+## Setting up (server admin, once)
+
+The blank official sheets are not in the code (the owner keeps them private, off GitHub). The
+first time anyone presses **Export PDF** for a game system, the server admin sees **Upload blank
+sheet**: choose the official fillable PDF (the same one players download from the publisher).
+The app checks that it is the right sheet, stores it privately, and every campaign of that system
+uses it from then on. Players who get there first see "PDF export isn't set up yet".
+
+Only signed-in users can download the blank sheet; only the server admin can upload or replace it.
+To replace it later (e.g. a new printing), remove `delta_green.pdf` or `cyberpunk_red.pdf` from the
+`ext-sheet-templates` bucket in the Supabase dashboard, then upload again from the app.
+
+## Import PDF
+
+On a PC's **Sheet** tab (Characters panel or My sheet), next to **Edit sheet**, or next to
+**Create … sheet** when there is none yet.
+
+1. Choose a filled-in official sheet (filled on a computer, so its boxes hold the text).
+2. The sheet editor opens with everything read from the PDF, and a note of anything to check
+   (e.g. "Saved as Foreign Languages: Russian", or a skill with no specialisation).
+3. **Save** replaces the current sheet (or creates it); **Cancel** changes nothing. The sheet's
+   history records the save like any edit.
+
+Who: the GM, and the owner of a PC in play. Not in archived campaigns.
+
+Scanned or printed-then-photographed sheets have no form boxes to read; the app says so. Reading
+those with AI (GM only) is a later step.
+
+## Export PDF
+
+Downloads `<character name> - <system>.pdf`: a copy of the official sheet with the boxes filled
+in. It stays a fillable form, so it can be edited further in any PDF reader. Anyone who can see a
+sheet can export it. If something doesn't fit, a message lists what was left off.
+
+## What goes where
+
+The mapping is in `src/features/dg/sheet/dgPdf.ts` and `src/features/cpr/sheet/cprPdf.ts`;
+everything round-trips (export, then import, gives the same sheet), except as noted.
+
+### Delta Green
+
+- Name and alias boxes: the character's name and aliases (not part of the sheet).
+- Skills: the printed rows; extra specialisations (a second Art…) and Foreign Languages go in the
+  seven "Foreign Languages and Other Skills" rows. A plain word there ("Russian") is read as a
+  Foreign Language; "Craft (Carpentry)" as that skill.
+- Breaking Point: when none is set, export writes the starting value (POW × 4).
+- No box on the official sheet for Employer, Physical description, Home and family and Special
+  training: they go in **Notes and personal details** under those headings, and come back out on
+  import. Seven Bonds, five Motivations and seven weapons fit.
+
+### Cyberpunk RED
+
+- Stats, skills (LVL, STAT and BASE columns), HP, Humanity, Luck, armour, weapons, cyberware
+  (with the foundation tick boxes), gear, lifepath, housing.
+- The official sheet has no weapon *skill* column: after importing, set each weapon's skill to roll
+  from it. Humanity loss per piece of cyberware isn't on the sheet either.
+- Lifepath: our Lifepath text uses "Label: value" lines (`Cultural origins: …`, `Friend: …`,
+  `Enemy: who / cause / what they can throw at you / what happens`); export puts each in its box
+  and anything else in *Role-specific lifepath*. General **Notes** travel there under a `Notes:`
+  heading.
+- The official sheet wrongly shares one BASE box between Dance and Pilot Sea Vehicle, and between
+  Endurance and Riding; export separates them so each row shows its own number.
+
+<!-- cspell:locale en-GB,en -->
+<!-- cspell:words Lifepath lifepath -->
