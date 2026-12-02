@@ -229,7 +229,8 @@ export interface CprSheet {
   stats: Record<StatKey, number | null>
   hp: { current: number | null; maxOverride: number | null }
   luck: { current: number | null }
-  humanity: { current: number | null }
+  /** maxReduction: how far some cyberware has lowered maximum Humanity (#62). */
+  humanity: { current: number | null; maxReduction: number | null }
   /** Keyed by skill id: the catalogue key, or "key:specialisation" for typed skills. */
   skills: Record<string, CprSkill>
   armor: { head: ArmorPiece; body: ArmorPiece; notes: string }
@@ -285,7 +286,12 @@ export function cprDerived(body: number | null, will: number | null, emp: number
   }
 }
 
-export const sheetDerived = (sheet: CprData) => cprDerived(sheet.stats.body, sheet.stats.will, sheet.stats.emp)
+/** Calculated values; for a player sheet, maximum Humanity minus its reduction (mirror of cpr_get_sheet). */
+export function sheetDerived(sheet: CprData): CprDerived {
+  const d = cprDerived(sheet.stats.body, sheet.stats.will, sheet.stats.emp)
+  if (sheet.format !== 'cpr' || d.humanityMax === null) return d
+  return { ...d, humanityMax: Math.max(0, d.humanityMax - (sheet.humanity.maxReduction ?? 0)) }
+}
 
 /** Max HP: the override when set, else the calculated value. */
 export const effectiveHpMax = (sheet: CprData, calc: number | null) => sheet.hp.maxOverride ?? calc
@@ -394,7 +400,7 @@ export function newCprSheet(): CprSheet {
     stats: emptyStats(),
     hp: { current: null, maxOverride: null },
     luck: { current: null },
-    humanity: { current: null },
+    humanity: { current: null, maxReduction: null },
     skills,
     armor: emptyArmor(),
     weapons: [],
@@ -464,7 +470,7 @@ function parseSheet(o: Obj): CprSheet {
     stats: parseStats(o.stats),
     hp: parseHp(o),
     luck: { current: num(sub(o, 'luck').current) },
-    humanity: { current: num(sub(o, 'humanity').current) },
+    humanity: { current: num(sub(o, 'humanity').current), maxReduction: num(sub(o, 'humanity').maxReduction) },
     skills,
     armor: parseArmor(o.armor),
     weapons: list(o.weapons).map(w => ({
@@ -539,6 +545,7 @@ export function validateCpr(sheet: CprData): string | null {
     if (outside(sheet.roleRank, LIMITS.rank)) return `Role Ability rank must be between 0 and ${LIMITS.rank}.`
     if (outside(sheet.luck.current, LIMITS.stat)) return `Luck must be between 0 and ${LIMITS.stat}.`
     if (outside(sheet.humanity.current, LIMITS.humanity)) return `Humanity must be between 0 and ${LIMITS.humanity}.`
+    if (outside(sheet.humanity.maxReduction, LIMITS.humanity)) return `The maximum Humanity reduction must be between 0 and ${LIMITS.humanity}.`
     for (const skill of Object.values(sheet.skills)) {
       if (outside(skill.level, LIMITS.level)) return `${skillLabel(skill)} must be between 0 and ${LIMITS.level}.`
       if (skillDef(skill.key)?.typed && !skill.type.trim()) return `${skillLabel(skill)} needs a specialisation.`
@@ -622,7 +629,7 @@ export function cprPathLabel(path: string): string {
   if (head === 'stats' && a) return a.toUpperCase()
   if (head === 'hp') return a === 'maxOverride' ? 'HP maximum (override)' : 'HP'
   if (head === 'luck') return 'Luck (current)'
-  if (head === 'humanity') return 'Humanity'
+  if (head === 'humanity') return a === 'maxReduction' ? 'Maximum Humanity reduction' : 'Humanity'
   if (head === 'armor' && a) {
     if (a === 'notes') return 'Armour notes'
     const piece = a === 'head' ? 'Head armour' : 'Body armour'

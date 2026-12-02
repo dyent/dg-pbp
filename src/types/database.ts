@@ -1755,6 +1755,162 @@ export type Database = {
           },
         ]
       }
+      ext_initiative: {
+        Row: {
+          channel_id: string
+          created_at: string
+          current_entry_id: string | null
+          id: string
+          round: number
+          started_by: string | null
+          sub_channel_id: string | null
+        }
+        Insert: {
+          channel_id: string
+          created_at?: string
+          current_entry_id?: string | null
+          id?: string
+          round?: number
+          started_by?: string | null
+          sub_channel_id?: string | null
+        }
+        Update: {
+          channel_id?: string
+          created_at?: string
+          current_entry_id?: string | null
+          id?: string
+          round?: number
+          started_by?: string | null
+          sub_channel_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ext_initiative_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ext_initiative_current_fk"
+            columns: ["current_entry_id"]
+            isOneToOne: false
+            referencedRelation: "ext_initiative_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ext_initiative_started_by_fkey"
+            columns: ["started_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ext_initiative_sub_channel_id_fkey"
+            columns: ["sub_channel_id"]
+            isOneToOne: false
+            referencedRelation: "sub_channels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ext_initiative_entries: {
+        Row: {
+          added_by: string | null
+          channel_id: string
+          character_id: string | null
+          created_at: string
+          detail: string | null
+          id: string
+          initiative_id: string
+          name: string
+          sort_order: number
+          tiebreak: number
+          value: number
+        }
+        Insert: {
+          added_by?: string | null
+          channel_id: string
+          character_id?: string | null
+          created_at?: string
+          detail?: string | null
+          id?: string
+          initiative_id: string
+          name: string
+          sort_order?: number
+          tiebreak?: number
+          value: number
+        }
+        Update: {
+          added_by?: string | null
+          channel_id?: string
+          character_id?: string | null
+          created_at?: string
+          detail?: string | null
+          id?: string
+          initiative_id?: string
+          name?: string
+          sort_order?: number
+          tiebreak?: number
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ext_initiative_entries_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ext_initiative_entries_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ext_initiative_entries_character_id_fkey"
+            columns: ["character_id"]
+            isOneToOne: false
+            referencedRelation: "ext_characters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ext_initiative_entries_initiative_id_fkey"
+            columns: ["initiative_id"]
+            isOneToOne: false
+            referencedRelation: "ext_initiative"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ext_initiative_settings: {
+        Row: {
+          channel_id: string
+          dice: string
+          updated_at: string
+        }
+        Insert: {
+          channel_id: string
+          dice?: string
+          updated_at?: string
+        }
+        Update: {
+          channel_id?: string
+          dice?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ext_initiative_settings_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: true
+            referencedRelation: "channels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ext_links: {
         Row: {
           channel_id: string
@@ -3658,6 +3814,51 @@ export type Database = {
         Args: { p_channel_id: string; p_name: string }
         Returns: Record<string, unknown>
       }
+      ext__initiative_for: {
+        Args: {
+          p_channel_id: string
+          p_create: boolean
+          p_gm: boolean
+          p_sub_channel_id: string
+        }
+        Returns: {
+          channel_id: string
+          created_at: string
+          current_entry_id: string | null
+          id: string
+          round: number
+          started_by: string | null
+          sub_channel_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "ext_initiative"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      ext__initiative_of_entry: {
+        Args: { p_entry_id: string }
+        Returns: {
+          channel_id: string
+          created_at: string
+          current_entry_id: string | null
+          id: string
+          round: number
+          started_by: string | null
+          sub_channel_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "ext_initiative"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      ext__initiative_place: {
+        Args: { p_entry_id: string }
+        Returns: undefined
+      }
       ext__link_end_channel: {
         Args: { p_character_id: string; p_record_id: string }
         Returns: string
@@ -3711,6 +3912,18 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      ext__post_initiative_roll: {
+        Args: {
+          p_channel_id: string
+          p_content: string
+          p_modifier: number
+          p_notation: string
+          p_rolls: number[]
+          p_sub_channel_id: string
+          p_total: number
+        }
+        Returns: string
       }
       ext__post_sheet_roll: {
         Args: {
@@ -3784,6 +3997,16 @@ export type Database = {
         }
         Returns: string
       }
+      ext_add_initiative_entry: {
+        Args: {
+          p_channel_id: string
+          p_character_id?: string
+          p_name: string
+          p_sub_channel_id: string
+          p_value: number
+        }
+        Returns: string
+      }
       ext_add_record_note: {
         Args: {
           p_body: string
@@ -3840,6 +4063,10 @@ export type Database = {
         Returns: boolean
       }
       ext_can_read_record: { Args: { p_record_id: string }; Returns: boolean }
+      ext_can_see_room: {
+        Args: { p_channel_id: string; p_sub_channel_id: string }
+        Returns: boolean
+      }
       ext_can_write_campaign_file_object: {
         Args: { p_name: string }
         Returns: boolean
@@ -3902,6 +4129,10 @@ export type Database = {
         Returns: undefined
       }
       ext_delete_source: { Args: { p_source_id: string }; Returns: string }
+      ext_end_initiative: {
+        Args: { p_channel_id: string; p_sub_channel_id?: string }
+        Returns: undefined
+      }
       ext_finish_handout_suggestion: {
         Args: { p_file_id: string; p_suggestion_id: string }
         Returns: string
@@ -3949,6 +4180,14 @@ export type Database = {
           p_suggestion_id: string
         }
         Returns: number
+      }
+      ext_move_initiative_entry: {
+        Args: { p_direction: number; p_entry_id: string }
+        Returns: undefined
+      }
+      ext_next_initiative_turn: {
+        Args: { p_channel_id: string; p_sub_channel_id?: string }
+        Returns: undefined
       }
       ext_npc_alias_tag: {
         Args: { p_alias: string; p_character_id: string }
@@ -4009,6 +4248,10 @@ export type Database = {
           whisper_to: string
         }[]
       }
+      ext_remove_initiative_entry: {
+        Args: { p_entry_id: string }
+        Returns: undefined
+      }
       ext_rename_source: {
         Args: { p_source_id: string; p_title: string }
         Returns: undefined
@@ -4018,6 +4261,16 @@ export type Database = {
         Returns: number
       }
       ext_reverse_link: { Args: { p_link_id: string }; Returns: undefined }
+      ext_roll_initiative: {
+        Args: {
+          p_bonus?: number
+          p_channel_id: string
+          p_character_id?: string
+          p_name?: string
+          p_sub_channel_id?: string
+        }
+        Returns: Json
+      }
       ext_set_ai_cap: { Args: { p_cap_usd: number }; Returns: undefined }
       ext_set_in_game_date: {
         Args: {
@@ -4026,6 +4279,10 @@ export type Database = {
           p_sub_channel_id: string
         }
         Returns: string
+      }
+      ext_set_initiative_dice: {
+        Args: { p_channel_id: string; p_dice: string }
+        Returns: undefined
       }
       ext_set_my_status: {
         Args: { p_character_id: string; p_status: string }
@@ -4065,6 +4322,10 @@ export type Database = {
           p_sub_channel_id: string
           p_unit: string
         }
+        Returns: string
+      }
+      ext_start_initiative: {
+        Args: { p_channel_id: string; p_sub_channel_id?: string }
         Returns: string
       }
       ext_tagged_notes: {
@@ -4110,6 +4371,10 @@ export type Database = {
           p_note_id: string
           p_visibility: string
         }
+        Returns: undefined
+      }
+      ext_update_initiative_entry: {
+        Args: { p_entry_id: string; p_name: string; p_value: number }
         Returns: undefined
       }
       ext_update_my_character: {

@@ -1,6 +1,7 @@
 // Chat roll shortcuts (DECISIONS.md #56). Words in a message such as
 // "Firearms roll +20" (Delta Green) or "DV 15 Handgun check" (Cyberpunk RED)
 // become buttons; whoever clicks one rolls it with their own character's sheet.
+// "Roll initiative" works in every game system and goes to the room's tracker.
 //
 // The words are turned into links while the message is drawn (like upstream's
 // "2d6" dice buttons), never stored, so old messages get buttons too.
@@ -35,12 +36,52 @@ const CPR_RE = new RegExp(
   'giu',
 )
 
+// "Roll X" wording (DECISIONS.md #62), for both systems; the old wording above still works.
+const ROLL_LEAD = String.raw`(?<![\p{L}\p{N}])roll (?:(?:a|an|your) )?`
+
+// "Roll Firearms", "roll Foreign Language (Russian) +20", "Roll SAN", "Roll Luck at -40%"
+const DG_ROLL_RE = new RegExp(
+  String.raw`${ROLL_LEAD}(${names(DG_SKILLS.map(s => s.label), DG_STATS, ['SAN', 'Luck'])})(?: \(([^()\n]{1,40})\))?(?: (?:at )?([+\-−]) ?(20|40)%?)?(?![\p{L}\p{N}])`,
+  'giu',
+)
+
+// "Roll Evasion", "roll Handgun DV 15", "Roll Language (Spanish) at DV 13", "Roll REF", "Roll Death Save"
+const CPR_ROLL_RE = new RegExp(
+  String.raw`${ROLL_LEAD}(?:(${names(CPR_SKILLS.map(s => s.label), CPR_STATS, [])})(?: \(([^()\n]{1,40})\))?(?: (?:at |vs |against )?DV ?(\d{1,2}))?|(Death Save))(?![\p{L}\p{N}])`,
+  'giu',
+)
+
+/** "evasion" → "Evasion", "ref" → "REF": the sheet's own spelling of a typed name. */
+const CANONICAL = new Map(
+  [...CPR_SKILLS.map(s => s.label), ...CPR_STATS.map(s => s.toUpperCase()), 'Death Save', ...DG_SKILLS.map(s => s.label), ...DG_STATS.map(s => s.toUpperCase()), 'SAN', 'Luck'].map(
+    l => [l.toLowerCase(), l] as const,
+  ),
+)
+const canonical = (name: string) => CANONICAL.get(name.toLowerCase()) ?? name
+/** Applies a replacement to plain text only: never inside code or existing links. */
+function outsideCodeAndLinks(text: string, replace: (plain: string) => string): string {
+  const parts = text.split(/(```[\s\S]*?```|`[^`]*`|\[[^\]\n]*\]\([^)\n]*\))/g)
+  for (let i = 0; i < parts.length; i += 2) parts[i] = replace(parts[i])
+  return parts.join('')
+}
+
 // Percent-encode everything that could end a Markdown link destination.
 const encode = (s: string) => encodeURIComponent(s).replace(/[()'!*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
 
 export function shortcutHref(shortcut: Shortcut): string {
   const tail = shortcut.system === 'dg' ? String(shortcut.modifier) : shortcut.dv === null ? '' : String(shortcut.dv)
   return `${ROLL_HREF}${shortcut.system}:${encode(shortcut.name)}:${tail}`
+}
+
+/** "Roll initiative" / "roll for initiative" in any game system (DECISIONS.md #62). */
+export const INITIATIVE_HREF = 'roll:init'
+const INITIATIVE_RE = /(?<![\p{L}\p{N}])roll (?:for )?initiative(?![\p{L}\p{N}])/giu
+export const isInitiativeHref = (href: string | undefined): boolean => href === INITIATIVE_HREF
+
+/** Turns "Roll initiative" into a button link (skips code and existing links). */
+export function linkifyInitiative(text: string): string {
+  if (!text) return text
+  return outsideCodeAndLinks(text, plain => plain.replace(INITIATIVE_RE, whole => `[${whole}](${INITIATIVE_HREF})`))
 }
 
 export const isShortcutHref = (href: string | undefined): boolean => !!href && href.startsWith(ROLL_HREF)
@@ -67,20 +108,25 @@ export function parseShortcutHref(href: string): Shortcut | null {
 export function linkifyShortcuts(text: string, gameSystem: string | null | undefined): string {
   const system = sheetSystemFor(gameSystem)
   if (!text || !system) return text
-  const parts = text.split(/(```[\s\S]*?```|`[^`]*`|\[[^\]\n]*\]\([^)\n]*\))/g)
-  for (let i = 0; i < parts.length; i += 2) {
-    parts[i] =
-      system === 'delta_green'
-        ? parts[i].replace(DG_RE, (whole, name: string, type: string | undefined, sign: string | undefined, amount: string | undefined) => {
-            const modifier = amount ? (sign === '+' ? 1 : -1) * Number(amount) : 0
-            return `[${whole}](${shortcutHref({ system: 'dg', name: type ? `${name} (${type})` : name, modifier })})`
-          })
-        : parts[i].replace(CPR_RE, (whole, dv: string | undefined, name: string | undefined, type: string | undefined, deathSave: string | undefined) => {
-            const label = deathSave ? 'Death Save' : type ? `${name} (${type})` : (name ?? '')
-            return `[${whole}](${shortcutHref({ system: 'cpr', name: label, dv: dv ? Number(dv) : null })})`
-          })
+  const dg = (re: RegExp) => (plain: string) =>
+    plain.replace(re, (whole, name: string, type: string | undefined, sign: string | undefined, amount: string | undefined) => {
+      const modifier = amount ? (sign === '+' ? 1 : -1) * Number(amount) : 0
+      return `[${whole}](${shortcutHref({ system: 'dg', name: type ? `${canonical(name)} (${type})` : canonical(name), modifier })})`
+    })
+  if (system === 'delta_green') return outsideCodeAndLinks(outsideCodeAndLinks(text, dg(DG_ROLL_RE)), dg(DG_RE))
+  const cprLink = (whole: string, name: string | undefined, type: string | undefined, dv: string | undefined, deathSave: string | undefined) => {
+    const label = deathSave ? 'Death Save' : type ? `${canonical(name ?? '')} (${type})` : canonical(name ?? '')
+    return `[${whole}](${shortcutHref({ system: 'cpr', name: label, dv: dv ? Number(dv) : null })})`
   }
-  return parts.join('')
+  const newWording = (plain: string) =>
+    plain.replace(CPR_ROLL_RE, (whole, name: string | undefined, type: string | undefined, dv: string | undefined, deathSave: string | undefined) =>
+      cprLink(whole, name, type, dv, deathSave),
+    )
+  const oldWording = (plain: string) =>
+    plain.replace(CPR_RE, (whole, dv: string | undefined, name: string | undefined, type: string | undefined, deathSave: string | undefined) =>
+      cprLink(whole, name, type, dv, deathSave),
+    )
+  return outsideCodeAndLinks(outsideCodeAndLinks(text, newWording), oldWording)
 }
 
 // A word no message contains, so upstream's d20 "DEX Check" matcher finds
@@ -92,6 +138,7 @@ const NO_UPSTREAM_CHECKS = ['\u0000']
  * buttons ("2d6"). Upstream's d20 ability checks stay on in other systems.
  */
 export function linkifyForCampaign(text: string, gameSystem: string | null | undefined, systemAttributes: string[]): string {
-  if (!sheetSystemFor(gameSystem)) return linkifyDice(text, systemAttributes)
-  return linkifyDice(linkifyShortcuts(text, gameSystem), NO_UPSTREAM_CHECKS)
+  const withInitiative = linkifyInitiative(text)
+  if (!sheetSystemFor(gameSystem)) return linkifyDice(withInitiative, systemAttributes)
+  return linkifyDice(linkifyShortcuts(withInitiative, gameSystem), NO_UPSTREAM_CHECKS)
 }

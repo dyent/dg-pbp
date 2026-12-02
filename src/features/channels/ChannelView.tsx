@@ -14,6 +14,8 @@ import { InGameDateBar } from '../ext/calendar/InGameDateBar' // FORK-EXT: in-ga
 import { CampaignSystemProvider } from '../ext/systems/campaignSystemContext' // FORK-EXT: game system for our panels
 import { ClocksProvider } from '../ext/clocks/clocksContext' // FORK-EXT: clocks
 import { ClocksEntry } from '../ext/clocks/ClocksEntry' // FORK-EXT: clocks
+import { InitiativeBar } from '../ext/initiative/InitiativeBar' // FORK-EXT: initiative tracker
+import { InitiativeEntry } from '../ext/initiative/InitiativeEntry' // FORK-EXT: initiative tracker
 import { ChannelSettings } from './ChannelSettings'
 import { ChannelStatusBar } from './ChannelStatusBar'
 import { MemberList } from './MemberList'
@@ -647,7 +649,7 @@ export function ChannelView() {
     // FORK-EXT: makes "which character wrote this?" available to chat and roll history.
     <PostAuthorshipProvider channelId={channel.id} playerNames={playerNames}>
     {/* FORK-EXT: game system (which sheet) and open room (where sheet rolls go) for our panels */}
-    <CampaignSystemProvider system={channel.game_system} roomId={subId ?? null}>
+    <CampaignSystemProvider system={channel.game_system} roomId={subId ?? null} channelId={channel.id} isGM={isGM}>
     {/* FORK-EXT: clocks for the Clocks panel and clocks posted in the chat */}
     <ClocksProvider channelId={channel.id}>
     {/* FORK-EXT: in-game dates for the header bar and chat dividers */}
@@ -815,6 +817,8 @@ export function ChannelView() {
           isGM={isGM}
           isArchived={channel.is_archived}
         />
+        {/* FORK-EXT: initiative order of this room, while initiative is running */}
+        <InitiativeBar key={`initiative-${subId ?? 'main'}`} channelId={channel.id} roomId={subId ?? null} system={channel.game_system} isGM={isGM} isArchived={channel.is_archived} />
         {/* FORK-EXT: reminder when a player has no active character */}
         {!isGM && !channel.is_archived && (
           <NoActiveCharacterBanner myUserId={user?.id}>
@@ -1036,6 +1040,8 @@ export function ChannelView() {
             <CaseFileEntry channelId={channel.id} isGM={isGM} isArchived={channel.is_archived} gmId={channel.gm_id} myUserId={user?.id} members={members} className={SIDEBAR_MENU_ITEM} onInsertImages={insertFromFork} />
             {/* FORK-EXT: clocks (progress and countdown clocks) */}
             <ClocksEntry channelId={channel.id} isGM={isGM} isArchived={channel.is_archived} className={SIDEBAR_MENU_ITEM} onPostToChat={postFromFork} />
+            {/* FORK-EXT: initiative tracker (GM starts it in the open room) */}
+            {isGM && !channel.is_archived && <InitiativeEntry channelId={channel.id} roomId={subId ?? null} className={SIDEBAR_MENU_ITEM} onStarted={() => setShowMobileSidebar(false)} />}
             {channel.map_url && (
               <a
                 href={channel.map_url}

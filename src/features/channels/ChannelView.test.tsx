@@ -35,6 +35,10 @@ vi.mock('../ext/calendar/useCalendarChanges', () => ({
 vi.mock('../ext/characters/useCharacterList', () => ({
   useCharacterList: () => ({ characters: [], tags: [], loading: false, error: null, reload: () => {} })
 }))
+// FORK-EXT: and the room's initiative tracker loader.
+vi.mock('../ext/initiative/useInitiative', () => ({
+  useInitiative: () => ({ initiative: null, reload: () => {} })
+}))
 // FORK-EXT: and the NPC tag loader (names and portraits for tags in posts).
 vi.mock('../ext/npcTags/npcTagApi', () => ({
   listTaggableNpcs: () => Promise.resolve([]),
@@ -1955,6 +1959,7 @@ describe('ChannelView search functionality', () => {
       'Files', // FORK-EXT: campaign files entry
       'Campaign Files', // FORK-EXT: campaign records entry
       'Clocks', // FORK-EXT: clocks entry
+      'Initiative', // FORK-EXT: initiative tracker entry
       'Map',
       'Rolls',
       'Search',

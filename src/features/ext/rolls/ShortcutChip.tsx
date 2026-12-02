@@ -8,9 +8,11 @@ import { DG_MODIFIERS, dgSummary, rollDg, type DgRollTarget } from '../../dg/she
 import { getSheet } from '../../dg/sheet/sheetApi'
 import { parseSheet, skillLabel as dgSkillLabel, STAT_KEYS as DG_STATS } from '../../dg/sheet/sheetModel'
 import { useAuthorLookup } from '../authorship/authorshipContext'
-import { useCampaignRoom } from '../systems/campaignSystemContext'
+import { startInitiative } from '../initiative/initiativeApi'
+import { useRollInitiative } from '../initiative/useRollInitiative'
+import { useCampaignChannel, useCampaignRoom, useCampaignSystem } from '../systems/campaignSystemContext'
 import { RollDialog, type RollRequest } from './RollDialog'
-import { parseShortcutHref, type Shortcut } from './shortcuts'
+import { isInitiativeHref, parseShortcutHref, type Shortcut } from './shortcuts'
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -69,12 +71,67 @@ function requestFor(shortcut: Shortcut, characterId: string, data: unknown, room
   }
 }
 
+const CHIP =
+  'mx-0.5 inline-flex items-center rounded border border-primary-200 bg-primary-100 px-1.5 py-0.5 text-[0.9em] font-medium text-primary-800 shadow-sm hover:bg-primary-200 disabled:opacity-60 dark:border-primary-800 dark:bg-primary-900 dark:text-primary-200 dark:hover:bg-primary-800'
+
+function DiceIcon() {
+  return (
+    <svg className="mr-1 h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="4" y="4" width="16" height="16" rx="3" strokeWidth={2} />
+      <circle cx="9" cy="8.5" r="1.4" fill="currentColor" />
+      <circle cx="9" cy="12" r="1.4" fill="currentColor" />
+      <circle cx="9" cy="15.5" r="1.4" fill="currentColor" />
+      <circle cx="15" cy="8.5" r="1.4" fill="currentColor" />
+      <circle cx="15" cy="12" r="1.4" fill="currentColor" />
+      <circle cx="15" cy="15.5" r="1.4" fill="currentColor" />
+    </svg>
+  )
+}
+
 /**
- * A chat shortcut ("Firearms roll", "DV 15 Handgun check") drawn as a button.
- * Clicking it rolls with the clicker's own character: the one they are
- * posting as right now.
+ * A chat shortcut ("Firearms roll", "DV 15 Handgun check", "Roll initiative")
+ * drawn as a button. Clicking a sheet roll rolls with the clicker's own
+ * character: the one they are posting as right now.
  */
 export function ShortcutChip({ href, children }: { href: string; children: ReactNode }) {
+  if (isInitiativeHref(href)) return <InitiativeChip>{children}</InitiativeChip>
+  return <SheetShortcutChip href={href}>{children}</SheetShortcutChip>
+}
+
+/**
+ * "Roll initiative": a player rolls their character into the open room's
+ * tracker; the GM's click starts the tracker there (they add NPCs from it).
+ */
+function InitiativeChip({ children }: { children: ReactNode }) {
+  const campaign = useCampaignChannel()
+  const system = useCampaignSystem()
+  const roomId = useCampaignRoom()
+  const { addToast } = useToast()
+  const { roll, dialog, busy } = useRollInitiative(campaign?.channelId ?? '', roomId, system)
+  const [starting, setStarting] = useState(false)
+  if (!campaign) return <span>{children}</span>
+
+  const click = () => {
+    if (!campaign.isGM) return void roll()
+    setStarting(true)
+    startInitiative(campaign.channelId, roomId)
+      .then(() => addToast('Initiative is running in this room. Add NPCs from the tracker at the top.', 'success'))
+      .catch(err => addToast(err instanceof Error ? err.message : 'Could not start initiative.', 'error'))
+      .finally(() => setStarting(false))
+  }
+
+  return (
+    <>
+      <button type="button" onClick={click} disabled={busy || starting} title={campaign.isGM ? 'Start initiative in this room' : 'Roll initiative for your character'} className={CHIP}>
+        <DiceIcon />
+        {children}
+      </button>
+      {dialog}
+    </>
+  )
+}
+
+function SheetShortcutChip({ href, children }: { href: string; children: ReactNode }) {
   const shortcut = parseShortcutHref(href)
   const { user } = useAuth()
   const authorAt = useAuthorLookup()
@@ -111,17 +168,9 @@ export function ShortcutChip({ href, children }: { href: string; children: React
         onClick={() => void open()}
         disabled={busy}
         title={`Roll ${shortcut.name} with your character`}
-        className="mx-0.5 inline-flex items-center rounded border border-primary-200 bg-primary-100 px-1.5 py-0.5 text-[0.9em] font-medium text-primary-800 shadow-sm hover:bg-primary-200 disabled:opacity-60 dark:border-primary-800 dark:bg-primary-900 dark:text-primary-200 dark:hover:bg-primary-800"
+        className={CHIP}
       >
-        <svg className="mr-1 h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-<rect x="4" y="4" width="16" height="16" rx="3" strokeWidth={2} />
-          <circle cx="9" cy="8.5" r="1.4" fill="currentColor" />
-          <circle cx="9" cy="12" r="1.4" fill="currentColor" />
-          <circle cx="9" cy="15.5" r="1.4" fill="currentColor" />
-          <circle cx="15" cy="8.5" r="1.4" fill="currentColor" />
-          <circle cx="15" cy="12" r="1.4" fill="currentColor" />
-          <circle cx="15" cy="15.5" r="1.4" fill="currentColor" />
-        </svg>
+        <DiceIcon />
         {children}
       </button>
       {request && <RollDialog request={request} isGM={false} onClose={() => setRequest(null)} />}

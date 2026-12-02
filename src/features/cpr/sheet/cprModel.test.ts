@@ -6,6 +6,7 @@ import {
   SKILLS,
   cprDerived,
   cprPathLabel,
+  sheetDerived,
   currentEmp,
   cyberwareIn,
   groupedSkills,
@@ -27,6 +28,22 @@ describe('rules maths (same examples as the pgTAP tests)', () => {
     expect(cprDerived(6, 7, 5)).toEqual({ hpMax: 45, seriouslyWounded: 23, deathSave: 6, humanityMax: 50 })
     expect(cprDerived(8, 8, 8)).toEqual({ hpMax: 50, seriouslyWounded: 25, deathSave: 8, humanityMax: 80 })
     expect(cprDerived(null, 7, null)).toEqual({ hpMax: null, seriouslyWounded: null, deathSave: null, humanityMax: null })
+  })
+
+  it('lowers maximum Humanity by the sheet reduction, never below 0', () => {
+    const s = newCprSheet()
+    s.stats.emp = 6
+    expect(sheetDerived(s).humanityMax).toBe(60)
+    s.humanity.maxReduction = 4
+    expect(sheetDerived(s).humanityMax).toBe(56)
+    s.humanity.maxReduction = 99
+    expect(sheetDerived(s).humanityMax).toBe(0)
+    const npc = newCprNpc()
+    npc.stats.emp = 5
+    expect(sheetDerived(npc).humanityMax).toBe(50)
+    expect(parseCpr({ format: 'cpr', humanity: { current: 40, maxReduction: 2 } }, 'cpr')).toMatchObject({ humanity: { current: 40, maxReduction: 2 } })
+    expect(validateCpr({ ...s, humanity: { current: 10, maxReduction: 1000 } })).toMatch(/reduction/)
+    expect(cprPathLabel('humanity.maxReduction')).toBe('Maximum Humanity reduction')
   })
 
   it('lowers current EMP as Humanity drops, never above the statistic', () => {

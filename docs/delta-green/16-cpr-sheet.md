@@ -42,7 +42,8 @@ GM-only; archived campaigns are read-only.
 
 The GM or the PC's player can change these straight from the sheet with **− / +** (or click the
 number to type): **current HP**, **Luck points left**, **Humanity**, **head SP** and **body SP**
-(for armour that's been hit). Each change is saved at once, logged for the GM, and can't
+(for armour that's been hit), and **max reduced by**, for cyberware that lowers maximum Humanity
+(also in the editor as *Maximum Humanity reduction*). Each change is saved at once, logged for the GM, and can't
 overwrite other edits.
 
 ## Calculated values
@@ -54,7 +55,7 @@ Worked out by a database function (`cpr_derived`), also shown live while editing
 | Maximum HP | 10 + 5 × (BODY + WILL) ÷ 2, rounded up (can be overridden) |
 | Seriously Wounded | Below half of maximum HP, rounded up |
 | Death Save | BODY |
-| Maximum Humanity | EMP × 10 |
+| Maximum Humanity | EMP × 10, minus any reduction (see *Quick changes*) |
 | Current EMP | Humanity ÷ 10, rounded down (never above the EMP statistic) |
 
 The sheet shows a wound badge: *Unhurt*, *Lightly Wounded*, *Seriously Wounded* or *Mortally
@@ -88,17 +89,18 @@ sees it, and it isn't added to the roll history. NPC stat blocks roll statistics
 
 ## Roll shortcuts in the chat
 
-In a Cyberpunk RED campaign, writing a skill or statistic followed by **check** in a message turns
-it into a button (DECISIONS.md #56). Whoever clicks it rolls with **their own** character, the one
+In a Cyberpunk RED campaign, writing **Roll** followed by a skill or statistic (DECISIONS.md #62),
+or a skill or statistic followed by **check** (the older wording, #56), turns it into a button. Whoever clicks it rolls with **their own** character, the one
 they are posting as right now, and can still change the options before rolling.
 
 | Write | Rolls |
 |---|---|
-| `Handgun check` | Handgun (REF + level) |
-| `DV 15 Handgun check` | with DV 15 already filled in |
+| `Roll Evasion`, `Handgun check` | that skill (STAT + level) |
+| `Roll Handgun DV 15`, `DV 15 Handgun check` | with DV 15 already filled in |
 | `Language (Spanish) check` | a skill with a specialisation |
 | `REF check`, `COOL check` | a statistic on its own |
-| `Death Save` | a Death Save |
+| `Roll a Death Save`, `Death Save` | a Death Save |
+| `Roll initiative` | into the room's initiative tracker (see `19-initiative.md`) |
 
 Capitals don't matter. Text in `code` stays plain. Dice like `3d6` still work; upstream's d20
 "DEX Check" buttons are replaced by these in Cyberpunk RED campaigns.

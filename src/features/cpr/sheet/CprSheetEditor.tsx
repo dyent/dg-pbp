@@ -170,7 +170,16 @@ function HumanityEditor({ sheet, update, max }: { sheet: CprSheet; update: Updat
           </button>
         )}
       </div>
-      <p className="text-xs text-surface-500">EMP × 10. Current EMP: {emp ?? '—'} (Humanity ÷ 10, rounded down).</p>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <NumberInput
+          label="Maximum Humanity reduction"
+          value={sheet.humanity.maxReduction}
+          max={LIMITS.humanity}
+          onChange={v => update(d => { d.humanity.maxReduction = v })}
+        />
+        <span className="text-xs text-surface-500">Maximum Humanity reduction (some cyberware lowers the maximum)</span>
+      </div>
+      <p className="text-xs text-surface-500">Maximum: EMP × 10, minus any reduction. Current EMP: {emp ?? '—'} (Humanity ÷ 10, rounded down).</p>
     </div>
   )
 }

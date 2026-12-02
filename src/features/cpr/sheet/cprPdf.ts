@@ -213,7 +213,12 @@ export function cprFromForm(v: FormValues): CprImport {
   sheet.stats.luck = numOf(v, 'LUCK MAX')
   sheet.stats.emp = numOf(v, 'EMP MAX') ?? numOf(v, 'EMP')
   sheet.luck = { current: numOf(v, 'LUCK CURRENT') }
-  sheet.humanity = { current: numOf(v, 'Current Humanity') }
+  const humanityMax = numOf(v, 'Max Humanity')
+  const empMax = sheet.stats.emp === null ? null : sheet.stats.emp * 10
+  sheet.humanity = {
+    current: numOf(v, 'Current Humanity'),
+    maxReduction: humanityMax !== null && empMax !== null && humanityMax < empMax ? empMax - humanityMax : null,
+  }
   const hpMax = numOf(v, 'Max HP')
   const body = sheet.stats.body
   const will = sheet.stats.will

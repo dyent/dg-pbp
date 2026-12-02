@@ -70,7 +70,7 @@ export async function saveCprSheet(characterId: string, sheet: CprData): Promise
   if (error) fail(error)
 }
 
-export type QuickKey = 'hp' | 'luck' | 'humanity' | 'head_sp' | 'body_sp'
+export type QuickKey = 'hp' | 'luck' | 'humanity' | 'humanity_max_reduction' | 'head_sp' | 'body_sp'
 
 /** Changes one current value (logged like any other sheet change). */
 export async function setCprValue(characterId: string, key: QuickKey, value: number | null): Promise<void> {

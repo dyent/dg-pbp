@@ -46,7 +46,7 @@ function sample() {
   ].join('\n')
   s.notes = 'Owes Rogue a favour.'
   s.hp = { current: 40, maxOverride: null }
-  s.humanity = { current: 48 }
+  s.humanity = { current: 48, maxReduction: 4 }
   s.luck = { current: 3 }
   return s
 }
@@ -75,7 +75,7 @@ describe('Cyberpunk RED official sheet', () => {
       'Max HP': '45',
       'Seriously Wounded Threshhold': '23',
       'Death Save': '7',
-      'Max Humanity': '50',
+      'Max Humanity': '46',
       'R Eye Box': true,
       'L Eye Box': false,
       Shield: 'Bulletproof',

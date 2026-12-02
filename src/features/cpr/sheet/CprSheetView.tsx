@@ -144,6 +144,12 @@ function HealthBlock({ sheet, calc, onQuick, onRoll }: { sheet: CprSheet | CprNp
             <>
               <Quick name="Humanity" quickKey="humanity" value={sheet.humanity.current} startFrom={calc.humanityMax} onQuick={onQuick} /> /{' '}
               {show(calc.humanityMax)}
+              {(onQuick || (sheet.humanity.maxReduction ?? 0) > 0) && (
+                <span className="ml-2 inline-flex items-center gap-1 text-xs text-surface-500" title="Some cyberware lowers maximum Humanity (EMP × 10 minus this)">
+                  max reduced by
+                  <Quick name="Maximum Humanity reduction" quickKey="humanity_max_reduction" value={sheet.humanity.maxReduction ?? 0} startFrom={0} onQuick={onQuick} />
+                </span>
+              )}
             </>
           }
         />

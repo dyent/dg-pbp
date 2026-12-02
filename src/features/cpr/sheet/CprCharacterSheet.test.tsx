@@ -126,11 +126,13 @@ describe('CprCharacterSheet', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Lower Luck' }))
       fireEvent.click(screen.getByRole('button', { name: 'Raise Humanity' }))
       fireEvent.click(screen.getByRole('button', { name: 'Lower Body SP' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Raise Maximum Humanity reduction' }))
       vi.advanceTimersByTime(800)
       expect(setValue).toHaveBeenCalledWith('hp', 19)
       expect(setValue).toHaveBeenCalledWith('luck', 2)
       expect(setValue).toHaveBeenCalledWith('humanity', 44)
       expect(setValue).toHaveBeenCalledWith('body_sp', 8)
+      expect(setValue).toHaveBeenCalledWith('humanity_max_reduction', 1)
     } finally {
       vi.useRealTimers()
     }
