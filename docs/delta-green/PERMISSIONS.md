@@ -171,11 +171,11 @@ There is no way to share a source: they live in their own storage, apart from ca
 
 ## AI (adventure import and later features)
 
-Tests: `supabase/tests/*_ext_ai_usage.sql`, `*_ext_import_runs.sql`, `*_ext_import_review.sql`, `*_ext_sheet_reads.sql`. How to set up: `14-ai-setup.md`.
+Tests: `supabase/tests/*_ext_ai_usage.sql`, `*_ext_import_runs.sql`, `*_ext_import_review.sql`, `*_ext_sheet_reads.sql`, `*_ext_ai_npc_stats.sql`. How to set up: `14-ai-setup.md`.
 
 | What | Server admin who GMs the campaign | Other GM | Player | Outsider |
 |---|---|---|---|---|
-| Use AI (test the connection, import pages, read a scanned or photographed PC sheet) | Yes, until the monthly cap is reached | No | No | No |
+| Use AI (test the connection, import pages, read a scanned or photographed PC sheet, make an NPC stat block from book statistics) | Yes, until the monthly cap is reached | No | No | No |
 | See AI sheet reads (`ext_sheet_reads`: what Claude read from a scan, before the GM saves it) | Yes | Yes, in campaigns they GM (no new reads) | No (not even of their own PC) | No |
 | See import runs and their suggestions | Yes | Yes, in campaigns they GM (no new imports) | No | No |
 | Remove an import run | Yes | Yes, in campaigns they GM | No | No |

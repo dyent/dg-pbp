@@ -7,11 +7,13 @@ import { useCampaignRoom } from '../../ext/systems/campaignSystemContext'
 import type { SheetOwner } from '../../ext/sheetPdf/pdfForm'
 import { ExportPdfButton, ImportPdfButton } from '../../ext/sheetPdf/SheetPdfButtons'
 import { ImportedNotes } from '../../ext/sheetPdf/ImportedNotes'
+import { BookStatsButton } from '../../ext/npcStats/BookStatsButton'
+import { dgNpcFromBook } from '../../ext/npcStats/npcStatsApi'
 import { DG_PDF } from './dgPdf'
 import { DG_MODIFIERS, dgSummary, rollDg, type DgRollTarget } from './rollApi'
 import { NpcBlockEditor, SheetEditor } from './SheetEditor'
 import { NpcBlockView, SheetView, type PoolChange } from './SheetView'
-import { newAgentSheet, newNpcBlock, parseSheet, type AgentSheet, type SheetData } from './sheetModel'
+import { newAgentSheet, newNpcBlock, parseSheet, type SheetData } from './sheetModel'
 import { useSheet } from './useSheet'
 
 interface CharacterSheetProps {
@@ -43,8 +45,8 @@ export function CharacterSheet({ channelId, characterId, kind, canEdit, isGM, on
   const noun = kind === 'pc' ? 'sheet' : 'stat block'
   const roomId = useCampaignRoom()
   const [rolling, setRolling] = useState<DgRollTarget | null>(null)
-  // A sheet read from a PDF, open in the editor until saved or cancelled.
-  const [imported, setImported] = useState<{ sheet: AgentSheet; notes: string[] } | null>(null)
+  // A sheet read from a PDF (or an NPC block made from book stats), open in the editor until saved or cancelled.
+  const [imported, setImported] = useState<{ sheet: SheetData; notes: string[]; source?: 'book' } | null>(null)
   const owner = who ?? { name: '', aliases: [] }
 
   useEffect(() => {
@@ -86,26 +88,31 @@ export function CharacterSheet({ channelId, characterId, kind, canEdit, isGM, on
     )
   }
 
+  async function saveImported(next: SheetData) {
+    const ok = await run(() => (row ? save(next) : create(next)), row ? 'Sheet saved.' : 'Stat block added.')
+    if (ok) setImported(null)
+  }
+
   if (imported) {
     return (
       <div className="space-y-3">
-        <ImportedNotes notes={imported.notes} replacing={row !== null} />
-        <SheetEditor
-          sheet={imported.sheet}
-          saving={busy}
-          onCancel={() => setImported(null)}
-          onSave={async next => {
-            const ok = await run(() => (row ? save(next) : create(next)), 'Sheet saved.')
-            if (ok) setImported(null)
-          }}
-        />
+        <ImportedNotes notes={imported.notes} replacing={row !== null} source={imported.source} />
+        {imported.sheet.format === 'agent' ? (
+          <SheetEditor sheet={imported.sheet} saving={busy} onCancel={() => setImported(null)} onSave={saveImported} />
+        ) : (
+          <NpcBlockEditor sheet={imported.sheet} saving={busy} onCancel={() => setImported(null)} onSave={saveImported} />
+        )}
       </div>
     )
   }
 
-  const importButton = canEdit && kind === 'pc' && (
-    <ImportPdfButton adapter={DG_PDF} disabled={busy} ai={isGM ? { channelId, characterId } : undefined} onImported={(sheet, notes) => setImported({ sheet, notes })} />
-  )
+  const importButton =
+    canEdit &&
+    (kind === 'pc' ? (
+      <ImportPdfButton adapter={DG_PDF} disabled={busy} ai={isGM ? { channelId, characterId } : undefined} onImported={(sheet, notes) => setImported({ sheet, notes })} />
+    ) : (
+      isGM && <BookStatsButton channelId={channelId} characterId={characterId} disabled={busy} onRead={answer => setImported({ ...dgNpcFromBook(answer), source: 'book' })} />
+    ))
 
   if (!row) {
     if (!canEdit) return <p className="text-sm text-surface-500 dark:text-surface-400">No {noun} yet.</p>
@@ -181,7 +188,7 @@ export function CharacterSheet({ channelId, characterId, kind, canEdit, isGM, on
           {row.updatedAt && <>Last saved {dateFormat.format(new Date(row.updatedAt))}.</>}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
-          {sheet.format === 'agent' && importButton}
+          {(kind === 'pc' ? sheet.format === 'agent' : sheet.format === 'npc') && importButton}
           {sheet.format === 'agent' && <ExportPdfButton adapter={DG_PDF} sheet={sheet} who={owner} />}
           {canEdit && (
             <button type="button" className={BTN_PRIMARY} onClick={() => setEditing(true)}>

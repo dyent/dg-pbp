@@ -7,11 +7,13 @@ import { useCampaignRoom } from '../../ext/systems/campaignSystemContext'
 import type { SheetOwner } from '../../ext/sheetPdf/pdfForm'
 import { ExportPdfButton, ImportPdfButton } from '../../ext/sheetPdf/SheetPdfButtons'
 import { ImportedNotes } from '../../ext/sheetPdf/ImportedNotes'
+import { BookStatsButton } from '../../ext/npcStats/BookStatsButton'
+import { cprNpcFromBook } from '../../ext/npcStats/npcStatsApi'
 import { CPR_PDF } from './cprPdf'
 import { cprSummary, rollCpr, type CprRollTarget } from './rollApi'
 import { CprNpcEditor, CprSheetEditor } from './CprSheetEditor'
 import { CprNpcView, CprSheetView, type QuickChange } from './CprSheetView'
-import { newCprNpc, newCprSheet, parseCpr, type CprData, type CprSheet } from './cprModel'
+import { newCprNpc, newCprSheet, parseCpr, type CprData } from './cprModel'
 import { useCprSheet } from './useCprSheet'
 
 interface CprCharacterSheetProps {
@@ -41,8 +43,8 @@ export function CprCharacterSheet({ channelId, characterId, kind, canEdit, isGM,
   const noun = kind === 'pc' ? 'sheet' : 'stat block'
   const roomId = useCampaignRoom()
   const [rolling, setRolling] = useState<CprRollTarget | null>(null)
-  // A sheet read from a PDF, open in the editor until saved or cancelled.
-  const [imported, setImported] = useState<{ sheet: CprSheet; notes: string[] } | null>(null)
+  // A sheet read from a PDF (or an NPC block made from book stats), open in the editor until saved or cancelled.
+  const [imported, setImported] = useState<{ sheet: CprData; notes: string[]; source?: 'book' } | null>(null)
   const owner = who ?? { name: '', aliases: [] }
 
   useEffect(() => {
@@ -84,26 +86,31 @@ export function CprCharacterSheet({ channelId, characterId, kind, canEdit, isGM,
     )
   }
 
+  async function saveImported(next: CprData) {
+    const ok = await run(() => (row ? save(next) : create(next)), row ? 'Sheet saved.' : 'Stat block added.')
+    if (ok) setImported(null)
+  }
+
   if (imported) {
     return (
       <div className="space-y-3">
-        <ImportedNotes notes={imported.notes} replacing={row !== null} />
-        <CprSheetEditor
-          sheet={imported.sheet}
-          saving={busy}
-          onCancel={() => setImported(null)}
-          onSave={async next => {
-            const ok = await run(() => (row ? save(next) : create(next)), 'Sheet saved.')
-            if (ok) setImported(null)
-          }}
-        />
+        <ImportedNotes notes={imported.notes} replacing={row !== null} source={imported.source} />
+        {imported.sheet.format === 'cpr' ? (
+          <CprSheetEditor sheet={imported.sheet} saving={busy} onCancel={() => setImported(null)} onSave={saveImported} />
+        ) : (
+          <CprNpcEditor sheet={imported.sheet} saving={busy} onCancel={() => setImported(null)} onSave={saveImported} />
+        )}
       </div>
     )
   }
 
-  const importButton = canEdit && kind === 'pc' && (
-    <ImportPdfButton adapter={CPR_PDF} disabled={busy} ai={isGM ? { channelId, characterId } : undefined} onImported={(sheet, notes) => setImported({ sheet, notes })} />
-  )
+  const importButton =
+    canEdit &&
+    (kind === 'pc' ? (
+      <ImportPdfButton adapter={CPR_PDF} disabled={busy} ai={isGM ? { channelId, characterId } : undefined} onImported={(sheet, notes) => setImported({ sheet, notes })} />
+    ) : (
+      isGM && <BookStatsButton channelId={channelId} characterId={characterId} disabled={busy} onRead={answer => setImported({ ...cprNpcFromBook(answer), source: 'book' })} />
+    ))
 
   if (!row) {
     if (!canEdit) return <p className="text-sm text-surface-500 dark:text-surface-400">No {noun} yet.</p>
@@ -191,7 +198,7 @@ export function CprCharacterSheet({ channelId, characterId, kind, canEdit, isGM,
           {row.updatedAt && <>Last saved {dateFormat.format(new Date(row.updatedAt))}.</>}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
-          {sheet.format === 'cpr' && importButton}
+          {(kind === 'pc' ? sheet.format === 'cpr' : sheet.format === 'cpr_npc') && importButton}
           {sheet.format === 'cpr' && <ExportPdfButton adapter={CPR_PDF} sheet={sheet} who={owner} />}
           {canEdit && (
             <button type="button" className={BTN_PRIMARY} onClick={() => setEditing(true)}>

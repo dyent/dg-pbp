@@ -52,6 +52,8 @@ to the app's web address.
   estimates from Anthropic's list prices; Anthropic's own billing page is the final word.
 - Calls use **Claude Sonnet 5.5**. If it declines a request, Anthropic's *fallbacks* feature
   automatically retries on a suitable model in the same call (`fallbacks: "default"`).
+- NPC stat blocks from book statistics (#63) are a small routine job and use the cheaper
+  **Claude Haiku 5.5** instead.
 
 ## If the test fails
 

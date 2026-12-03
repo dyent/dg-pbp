@@ -22,6 +22,15 @@ vi.mock('../../ext/sheetPdf/SheetPdfButtons', () => ({
   ExportPdfButton: ({ who }: { who: { name: string } }) => <span>Export PDF for {who.name || '(no name)'}</span>,
 }))
 
+const bookStats = vi.hoisted(() => ({ answer: { stats: { body: 6, will: 4, ref: 7 }, hp: 40, headSp: 11, bodySp: 11, armor: 'Light Armorjack', weapons: 'Heavy Pistol 3d6', notes: [] } as Record<string, unknown> }))
+vi.mock('../../ext/npcStats/BookStatsButton', () => ({
+  BookStatsButton: ({ onRead }: { onRead: (answer: Record<string, unknown>) => void }) => (
+    <button type="button" onClick={() => onRead(bookStats.answer)}>
+      From book stats
+    </button>
+  ),
+}))
+
 const calc = { hpMax: 45, seriouslyWounded: 23, deathSave: 6, humanityMax: 50 }
 const reload = vi.fn()
 const create = vi.fn()
@@ -443,5 +452,21 @@ describe('CprCharacterSheet PDF import and export', () => {
     renderSheet({ canEdit: false })
     expect(screen.queryByRole('button', { name: 'Import PDF' })).not.toBeInTheDocument()
     expect(screen.getByText('Export PDF for (no name)')).toBeInTheDocument()
+  })
+})
+
+describe('CprCharacterSheet NPC stat block from book stats', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('opens the block in the NPC editor and saves it on Save', async () => {
+    mockSheet({ row: row(newCprNpc()) })
+    save.mockResolvedValue(undefined)
+    renderSheet({ kind: 'npc', isGM: true })
+    fireEvent.click(screen.getByRole('button', { name: 'From book stats' }))
+    expect(screen.getByText(/to replace the current sheet/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(save).toHaveBeenCalled())
+    // 10 + 5 × ceil((6 + 4) / 2) = 35, so the book's 40 is kept as an override.
+    expect(save.mock.calls[0][0]).toMatchObject({ format: 'cpr_npc', stats: { body: 6, will: 4, ref: 7 }, hp: { maxOverride: 40 }, armor: { head: { sp: 11, spMax: 11 }, body: { sp: 11 }, notes: 'Light Armorjack' }, weapons: 'Heavy Pistol 3d6' })
   })
 })

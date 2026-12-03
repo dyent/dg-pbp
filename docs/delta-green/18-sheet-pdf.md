@@ -54,6 +54,23 @@ told to copy what's written, never to work anything out. What it read is kept, G
 
 Handwriting can be misread: check numbers carefully, especially skills and Bond scores.
 
+## NPC stat blocks from book statistics (server admin)
+
+*Built 2026-12-03. Decision: #63.* Adventure import keeps an NPC's printed statistics as text in a
+GM-only profile field, **Statistics (from the book)**. In Delta Green and Cyberpunk RED campaigns
+the server admin (in campaigns they GM, with AI set up) gets **From book stats** on that NPC's
+stat block, whether or not it has one yet.
+
+1. Press **From book stats**. It shows this month's spending against the cap; a block usually
+   costs well under a cent (it uses the cheap model, Claude Haiku). **Cancel** stops here.
+2. **Make stat block** sends just that field's text. A few seconds later the NPC stat block editor
+   opens with the statistics, HP / WP (only where the book differs from the usual calculation),
+   SAN, armour, skills, attacks or weapons, cyberware, and anything else under notes.
+3. Check every entry, then **Save** (it replaces an existing block); **Cancel** changes nothing.
+
+Claude is told to copy, never to work anything out; a value the book doesn't give stays empty.
+Nothing is stored until Save, and the call is logged with its cost in the AI usage log.
+
 ## Export PDF
 
 Downloads `<character name> - <system>.pdf`: a copy of the official sheet with the boxes filled

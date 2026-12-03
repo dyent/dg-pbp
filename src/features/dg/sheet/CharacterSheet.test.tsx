@@ -27,6 +27,15 @@ vi.mock('../../ext/sheetPdf/SheetPdfButtons', () => ({
   ExportPdfButton: ({ who }: { who: { name: string } }) => <span>Export PDF for {who.name || '(no name)'}</span>,
 }))
 
+const bookStats = vi.hoisted(() => ({ answer: { stats: { str: { score: 21, feature: '' }, con: { score: 25, feature: '' }, pow: { score: 11, feature: '' } }, hp: 30, wp: 11, skills: 'Athletics 99%', attacks: 'Claws 75%', other: 'Unnatural', notes: ['HP unclear.'] } as Record<string, unknown> }))
+vi.mock('../../ext/npcStats/BookStatsButton', () => ({
+  BookStatsButton: ({ onRead }: { onRead: (answer: Record<string, unknown>) => void }) => (
+    <button type="button" onClick={() => onRead(bookStats.answer)}>
+      From book stats
+    </button>
+  ),
+}))
+
 const calc = { hpMax: 12, wpMax: 13, sanStart: 65, sanMax: 99, breakingPointStart: 52 }
 const reload = vi.fn()
 const create = vi.fn()
@@ -495,5 +504,30 @@ describe('CharacterSheet PDF import and export', () => {
     renderSheet({ kind: 'npc', isGM: true })
     expect(screen.queryByRole('button', { name: 'Import PDF' })).not.toBeInTheDocument()
     expect(screen.queryByText(/Export PDF/)).not.toBeInTheDocument()
+  })
+})
+
+describe('CharacterSheet NPC stat block from book stats', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('opens the made-up block in the editor, saved only on Save', async () => {
+    mockSheet()
+    create.mockResolvedValue(undefined)
+    renderSheet({ kind: 'npc', isGM: true })
+    fireEvent.click(screen.getByRole('button', { name: 'From book stats' }))
+    expect(screen.getByText(/Made by AI from the book's statistics: check every entry/)).toBeInTheDocument()
+    expect(screen.getByText('HP unclear.')).toBeInTheDocument()
+    expect(create).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(create).toHaveBeenCalled())
+    const saved = create.mock.calls[0][0]
+    expect(saved).toMatchObject({ format: 'npc', skills: 'Athletics 99%', attacks: 'Claws 75%', notes: 'Unnatural', hp: { maxOverride: 30 }, wp: { maxOverride: null } })
+    expect(saved.stats.str.score).toBe(21)
+  })
+
+  it('is not offered to players', () => {
+    mockSheet()
+    renderSheet({ kind: 'npc', isGM: false, canEdit: true })
+    expect(screen.queryByRole('button', { name: 'From book stats' })).not.toBeInTheDocument()
   })
 })
