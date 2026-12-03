@@ -1,4 +1,4 @@
-// cspell:words Streetslang streetslang Firearmsroll Firearmsx Netrunning
+// cspell:words Streetslang streetslang Firearmsroll Firearmsx Netrunning Initative
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../../contexts/ToastContext'
@@ -41,6 +41,18 @@ describe('linkifyShortcuts', () => {
     )
   })
 
+  it('knows statistics by their full names too', () => {
+    expect(linkifyShortcuts('roll ref, roll reflex, Roll Reflexes DV 13, Empathy check', 'cyberpunk_red')).toBe(
+      '[roll ref](roll:cpr:REF:), [roll reflex](roll:cpr:REF:), [Roll Reflexes DV 13](roll:cpr:REF:13), [Empathy check](roll:cpr:EMP:)',
+    )
+    expect(linkifyShortcuts('Roll Dexterity -20, a Sanity roll, roll power', 'delta_green')).toBe(
+      '[Roll Dexterity -20](roll:dg:DEX:-20), a [Sanity roll](roll:dg:SAN:0), [roll power](roll:dg:POW:0)',
+    )
+    // Each system only knows its own statistics.
+    expect(linkifyShortcuts('roll strength', 'cyberpunk_red')).toBe('roll strength')
+    expect(linkifyShortcuts('roll reflexes', 'delta_green')).toBe('roll reflexes')
+  })
+
   it('reads "Roll X" in Delta Green, with modifiers, in any case', () => {
     expect(linkifyShortcuts('ok roll firearms +20, then Roll SAN.', 'delta_green')).toBe(
       'ok [roll firearms +20](roll:dg:Firearms:20), then [Roll SAN](roll:dg:SAN:0).',
@@ -73,6 +85,8 @@ describe('linkifyShortcuts', () => {
     expect(linkifyForCampaign('Roll initiative! `roll initiative`', 'delta_green', [])).toBe('[Roll initiative](roll:init)! `roll initiative`')
     expect(linkifyForCampaign('troll initiatives', 'cyberpunk_red', [])).toBe('troll initiatives')
     expect(isShortcutHref('roll:init')).toBe(true)
+    expect(linkifyForCampaign('roll init, Roll Initative', 'none', [])).toBe('[roll init](roll:init), [Roll Initative](roll:init)')
+    expect(linkifyForCampaign('roll initials', 'none', [])).toBe('roll initials')
     expect(linkifyForCampaign('2d6 and a DEX Check', 'delta_green', [])).toBe('[2d6](dice:2d6) and a DEX Check')
     expect(linkifyForCampaign('a DEX Check', 'none', [])).toBe('a [DEX Check](check:DEX)')
     expect(linkifyForCampaign('DV 12 DEX check', 'cyberpunk_red', [])).toBe('[DV 12 DEX check](roll:cpr:DEX:12)')

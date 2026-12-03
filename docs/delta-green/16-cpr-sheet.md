@@ -98,9 +98,9 @@ they are posting as right now, and can still change the options before rolling.
 | `Roll Evasion`, `Handgun check` | that skill (STAT + level) |
 | `Roll Handgun DV 15`, `DV 15 Handgun check` | with DV 15 already filled in |
 | `Language (Spanish) check` | a skill with a specialisation |
-| `REF check`, `COOL check` | a statistic on its own |
+| `Roll REF`, `roll reflexes`, `COOL check` | a statistic on its own, by short or full name (Intelligence, Reflex(es), Dexterity, Technique, Willpower, Movement, Empathy) |
 | `Roll a Death Save`, `Death Save` | a Death Save |
-| `Roll initiative` | into the room's initiative tracker (see `19-initiative.md`) |
+| `Roll initiative`, `roll init` | into the room's initiative tracker (see `19-initiative.md`) |
 
 Capitals don't matter. Text in `code` stays plain. Dice like `3d6` still work; upstream's d20
 "DEX Check" buttons are replaced by these in Cyberpunk RED campaigns.

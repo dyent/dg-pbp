@@ -24,15 +24,22 @@ function names(labels: string[], stats: readonly string[], extra: string[]): str
   return [...labels, ...stats.map(s => s.toUpperCase()), ...extra].sort(byLength).map(escapeRegex).join('|')
 }
 
+// Statistics by their full names too ("roll reflexes" = REF), per system.
+const DG_STAT_NAMES: Record<string, string> = { strength: 'STR', constitution: 'CON', dexterity: 'DEX', intelligence: 'INT', power: 'POW', charisma: 'CHA', sanity: 'SAN' }
+const CPR_STAT_NAMES: Record<string, string> = {
+  intelligence: 'INT', reflex: 'REF', reflexes: 'REF', dexterity: 'DEX', technique: 'TECH', willpower: 'WILL', movement: 'MOVE', empathy: 'EMP',
+}
+const fullNames = (table: Record<string, string>) => Object.keys(table).map(k => k[0].toUpperCase() + k.slice(1))
+
 // "Firearms roll", "Foreign Language (Russian) roll +20", "DEX roll", "SAN roll", "Luck roll at -40%"
 const DG_RE = new RegExp(
-  String.raw`(?<![\p{L}\p{N}])(${names(DG_SKILLS.map(s => s.label), DG_STATS, ['SAN', 'Luck'])})(?: \(([^()\n]{1,40})\))? roll(?: (?:at )?([+\-−]) ?(20|40)%?)?(?![\p{L}\p{N}])`,
+  String.raw`(?<![\p{L}\p{N}])(${names(DG_SKILLS.map(s => s.label), DG_STATS, ['SAN', 'Luck', ...fullNames(DG_STAT_NAMES)])})(?: \(([^()\n]{1,40})\))? roll(?: (?:at )?([+\-−]) ?(20|40)%?)?(?![\p{L}\p{N}])`,
   'giu',
 )
 
 // "Handgun check", "DV 15 Handgun check", "Language (Spanish) check", "REF check", "Death Save"
 const CPR_RE = new RegExp(
-  String.raw`(?<![\p{L}\p{N}])(?:DV ?(\d{1,2}) )?(?:(${names(CPR_SKILLS.map(s => s.label), CPR_STATS, [])})(?: \(([^()\n]{1,40})\))? check|(Death Save))(?![\p{L}\p{N}])`,
+  String.raw`(?<![\p{L}\p{N}])(?:DV ?(\d{1,2}) )?(?:(${names(CPR_SKILLS.map(s => s.label), CPR_STATS, fullNames(CPR_STAT_NAMES))})(?: \(([^()\n]{1,40})\))? check|(Death Save))(?![\p{L}\p{N}])`,
   'giu',
 )
 
@@ -41,13 +48,13 @@ const ROLL_LEAD = String.raw`(?<![\p{L}\p{N}])roll (?:(?:a|an|your) )?`
 
 // "Roll Firearms", "roll Foreign Language (Russian) +20", "Roll SAN", "Roll Luck at -40%"
 const DG_ROLL_RE = new RegExp(
-  String.raw`${ROLL_LEAD}(${names(DG_SKILLS.map(s => s.label), DG_STATS, ['SAN', 'Luck'])})(?: \(([^()\n]{1,40})\))?(?: (?:at )?([+\-−]) ?(20|40)%?)?(?![\p{L}\p{N}])`,
+  String.raw`${ROLL_LEAD}(${names(DG_SKILLS.map(s => s.label), DG_STATS, ['SAN', 'Luck', ...fullNames(DG_STAT_NAMES)])})(?: \(([^()\n]{1,40})\))?(?: (?:at )?([+\-−]) ?(20|40)%?)?(?![\p{L}\p{N}])`,
   'giu',
 )
 
 // "Roll Evasion", "roll Handgun DV 15", "Roll Language (Spanish) at DV 13", "Roll REF", "Roll Death Save"
 const CPR_ROLL_RE = new RegExp(
-  String.raw`${ROLL_LEAD}(?:(${names(CPR_SKILLS.map(s => s.label), CPR_STATS, [])})(?: \(([^()\n]{1,40})\))?(?: (?:at |vs |against )?DV ?(\d{1,2}))?|(Death Save))(?![\p{L}\p{N}])`,
+  String.raw`${ROLL_LEAD}(?:(${names(CPR_SKILLS.map(s => s.label), CPR_STATS, fullNames(CPR_STAT_NAMES))})(?: \(([^()\n]{1,40})\))?(?: (?:at |vs |against )?DV ?(\d{1,2}))?|(Death Save))(?![\p{L}\p{N}])`,
   'giu',
 )
 
@@ -58,6 +65,8 @@ const CANONICAL = new Map(
   ),
 )
 const canonical = (name: string) => CANONICAL.get(name.toLowerCase()) ?? name
+const dgName = (name: string) => DG_STAT_NAMES[name.toLowerCase()] ?? canonical(name)
+const cprName = (name: string) => CPR_STAT_NAMES[name.toLowerCase()] ?? canonical(name)
 /** Applies a replacement to plain text only: never inside code or existing links. */
 function outsideCodeAndLinks(text: string, replace: (plain: string) => string): string {
   const parts = text.split(/(```[\s\S]*?```|`[^`]*`|\[[^\]\n]*\]\([^)\n]*\))/g)
@@ -73,9 +82,9 @@ export function shortcutHref(shortcut: Shortcut): string {
   return `${ROLL_HREF}${shortcut.system}:${encode(shortcut.name)}:${tail}`
 }
 
-/** "Roll initiative" / "roll for initiative" in any game system (DECISIONS.md #62). */
+/** "Roll initiative" / "roll for initiative" / "roll init" in any game system (DECISIONS.md #62). */
 export const INITIATIVE_HREF = 'roll:init'
-const INITIATIVE_RE = /(?<![\p{L}\p{N}])roll (?:for )?initiative(?![\p{L}\p{N}])/giu
+const INITIATIVE_RE = /(?<![\p{L}\p{N}])roll (?:for )?init(?:iative|ative)?(?![\p{L}\p{N}])/giu // cspell:disable-line
 export const isInitiativeHref = (href: string | undefined): boolean => href === INITIATIVE_HREF
 
 /** Turns "Roll initiative" into a button link (skips code and existing links). */
@@ -111,11 +120,11 @@ export function linkifyShortcuts(text: string, gameSystem: string | null | undef
   const dg = (re: RegExp) => (plain: string) =>
     plain.replace(re, (whole, name: string, type: string | undefined, sign: string | undefined, amount: string | undefined) => {
       const modifier = amount ? (sign === '+' ? 1 : -1) * Number(amount) : 0
-      return `[${whole}](${shortcutHref({ system: 'dg', name: type ? `${canonical(name)} (${type})` : canonical(name), modifier })})`
+      return `[${whole}](${shortcutHref({ system: 'dg', name: type ? `${dgName(name)} (${type})` : dgName(name), modifier })})`
     })
   if (system === 'delta_green') return outsideCodeAndLinks(outsideCodeAndLinks(text, dg(DG_ROLL_RE)), dg(DG_RE))
   const cprLink = (whole: string, name: string | undefined, type: string | undefined, dv: string | undefined, deathSave: string | undefined) => {
-    const label = deathSave ? 'Death Save' : type ? `${canonical(name ?? '')} (${type})` : canonical(name ?? '')
+    const label = deathSave ? 'Death Save' : type ? `${cprName(name ?? '')} (${type})` : cprName(name ?? '')
     return `[${whole}](${shortcutHref({ system: 'cpr', name: label, dv: dv ? Number(dv) : null })})`
   }
   const newWording = (plain: string) =>

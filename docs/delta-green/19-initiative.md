@@ -11,7 +11,7 @@ The GM either:
 
 - clicks **Initiative** in the campaign sidebar (under *Table*), which starts it in the room that's
   open, or
-- posts a message containing **Roll initiative** (or *roll for initiative*) and clicks the button
+- posts a message containing **Roll initiative** (or *roll for initiative*, *roll init*) and clicks the button
   it becomes.
 
 A strip headed **Initiative** then appears at the top of the room for everyone who can see it.
@@ -64,7 +64,7 @@ Archived campaigns are read-only.
 
 The same change (#62) lets you write **Roll** followed by a skill or statistic in Delta Green and
 Cyberpunk RED campaigns: *Roll Evasion*, *roll Handgun DV 15*, *Roll SAN*, *Roll Firearms +20*,
-*Roll a Death Save*. They use the clicker's own sheet. The older wording (*Evasion check*,
+*Roll a Death Save*. Statistics work by short or full name (*roll ref*, *roll reflexes*). They use the clicker's own sheet. The older wording (*Evasion check*,
 *Firearms roll*) still works, and dice such as *Roll 2d6* are dice buttons as before.
 
 <!-- cspell:locale en-GB,en -->

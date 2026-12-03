@@ -97,8 +97,8 @@ are posting as right now. Handy for the GM: "Everyone **roll Search**."
 | `Roll Firearms`, `Firearms roll` | Firearms |
 | `Roll Firearms +20`, `Stealth roll at -40%` | with that modifier already chosen (±20 or ±40) |
 | `Foreign Language (Russian) roll` | a skill with a specialisation |
-| `Roll DEX`, `SAN roll`, `Roll Luck` | DEX ×5, current SAN, Luck 50% |
-| `Roll initiative` | into the room's initiative tracker (see `19-initiative.md`) |
+| `Roll DEX`, `roll dexterity`, `SAN roll`, `Roll Sanity`, `Roll Luck` | DEX ×5, current SAN, Luck 50%; statistics by short or full name (Strength, Constitution, Dexterity, Intelligence, Power, Charisma) |
+| `Roll initiative`, `roll init` | into the room's initiative tracker (see `19-initiative.md`) |
 
 Capitals don't matter. Text in `code` stays plain. Dice like `2d6` still work; upstream's d20
 "DEX Check" buttons are switched off in Delta Green campaigns. If the clicker's character doesn't
